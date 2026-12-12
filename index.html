@@ -49,6 +49,14 @@
 </div>
 
 <div class="card">
+  <h2>Colors and fonts</h2>
+  <p>Drop in a picture to score its colors against my palette. Type the fonts you use below to check them against my fonts.</p>
+  <div id="colors"></div>
+  <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
+  <p id="fontscore"></p>
+</div>
+
+<div class="card">
   <h2>Check a size without a picture</h2>
   <p>Pick a spot, or leave it on "All spots," and type the width and height in pixels. A dropped picture fills these in for you.</p>
   <p>
@@ -125,6 +133,7 @@ function load(file) {
     $("facts").textContent = `${file.name}: ${state.w} x ${state.h} px, ${(file.size / 1048576).toFixed(2)} MB`;
     $("tw").value = state.w;
     $("th").value = state.h;
+    renderColors(img);
     render();
   };
   img.onerror = () => {
@@ -132,6 +141,73 @@ function load(file) {
     $("facts").textContent = "That file could not be opened as a picture. Try a JPG or PNG.";
   };
   img.src = url;
+}
+
+// Brand colors and fonts. Keep these in step with tokens/brand-tokens.json.
+const PALETTE = [
+  { name: "Background", hex: "#FFFFFF" },
+  { name: "Surface", hex: "#F6F8FA" },
+  { name: "Main text", hex: "#111827" },
+  { name: "Muted text", hex: "#4B5563" },
+  { name: "Accent blue", hex: "#1D4ED8" },
+  { name: "Accent teal", hex: "#0F766E" }
+];
+const BRAND_FONTS = ["Inter", "JetBrains Mono"];
+const MATCH_DISTANCE = 60; // how close a color must be to count as on-palette (0 to about 441)
+
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function toHex(c) { return "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase(); }
+
+// Find the six most common colors in a small copy of the picture.
+function extractColors(img) {
+  const S = 64;
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, S, S);
+  const data = ctx.getImageData(0, 0, S, S).data;
+  const buckets = new Map();
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue; // skip see-through pixels
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const key = (r >> 4) + "," + (g >> 4) + "," + (b >> 4);
+    let bk = buckets.get(key);
+    if (!bk) { bk = { n: 0, r: 0, g: 0, b: 0 }; buckets.set(key, bk); }
+    bk.n++; bk.r += r; bk.g += g; bk.b += b; total++;
+  }
+  return [...buckets.values()].sort((a, b) => b.n - a.n).slice(0, 6).map(bk => {
+    const col = [bk.r / bk.n, bk.g / bk.n, bk.b / bk.n];
+    let best = null, bd = Infinity;
+    for (const p of PALETTE) {
+      const d = dist(col, hexToRgb(p.hex));
+      if (d < bd) { bd = d; best = p; }
+    }
+    return { hex: toHex(col), share: bk.n / total, near: best, match: bd <= MATCH_DISTANCE };
+  });
+}
+
+function renderColors(img) {
+  const cols = extractColors(img);
+  const score = Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
+  const rows = cols.map(c => {
+    const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #E5E7EB;background:${c.hex}"></span> ${c.hex}`;
+    const note = c.match
+      ? `Matches ${c.near.name} (${c.near.hex})`
+      : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
+    return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
+  }).join("");
+  $("colors").innerHTML = `<p><strong>Color score: ${score}/100</strong></p><table>${rows}</table>`;
+}
+
+function checkFonts() {
+  const list = $("fonts").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (!list.length) { $("fontscore").textContent = ""; return; }
+  const ok = list.filter(f => BRAND_FONTS.some(b => b.toLowerCase() === f.toLowerCase()));
+  const bad = list.filter(f => !ok.includes(f));
+  const score = Math.round(ok.length / list.length * 100);
+  $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
 }
 
 function currentDims() {
@@ -188,7 +264,8 @@ $("file").onchange = e => load(e.target.files[0]);
 $("drop").addEventListener("dragover", e => e.preventDefault());
 $("drop").addEventListener("drop", e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
 ["c-rights", "c-safe", "c-brand"].forEach(id => $(id).addEventListener("change", render));
-["tw", "th"].forEach(id => $(id).addEventListener("input", () => { state = null; $("preview").style.display = "none"; $("facts").textContent = "Typed size in use. No picture yet."; render(); }));
+["tw", "th"].forEach(id => $(id).addEventListener("input", () => { state = null; $("preview").style.display = "none"; $("facts").textContent = "Typed size in use. No picture yet."; $("colors").innerHTML = ""; render(); }));
+$("fonts").addEventListener("input", checkFonts);
 $("spot").addEventListener("change", render);
 
 // Fill the spot picker from the PLACES list
