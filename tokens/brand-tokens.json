@@ -1,0 +1,24 @@
+{
+  "brandName": "Your Name",
+  "roleFocus": "Scout / VC / Operator",
+  "palette": {
+    "background": "#FFFFFF",
+    "surface": "#F6F8FA",
+    "inkPrimary": "#111827",
+    "inkMuted": "#4B5563",
+    "accentPrimary": "#1D4ED8",
+    "accentSecondary": "#0F766E"
+  },
+  "typography": {
+    "display": "Inter",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "dimensions": {
+    "x": { "avatar": "400x400", "header": "1500x500", "post": "1200x675", "linkCard": "1200x628" },
+    "linkedin": { "avatar": "800x800", "banner": "1584x396", "linkCard": "1200x627" },
+    "substack": { "avatar": "512x512", "headerWide": "1600x900", "wordmark": "1344x256", "emailBanner": "1100x220" },
+    "slack": { "avatar": "512x512" },
+    "website": { "avatar": "800x800", "hero": "1920x1080", "ogImage": "1200x630", "favicon": "512x512" }
+  }
+}
