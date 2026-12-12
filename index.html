@@ -634,6 +634,9 @@ function showPage(i) {
   pageStep = Math.max(0, Math.min(PAGE_CARDS.length - 1, i));
   PAGE_CARDS.forEach((c, k) => { c.hidden = k !== pageStep; });
   $("pgLabel").textContent = `Section ${pageStep + 1} of ${PAGE_CARDS.length}: ${PAGE_CARDS[pageStep].querySelector("h2").textContent}`;
+  const title = k => PAGE_CARDS[k].querySelector("h2").textContent.trim();
+  $("pgBack").textContent = pageStep > 0 ? `← Back to: ${title(pageStep - 1)}` : "← Back";
+  $("pgNext").textContent = pageStep < PAGE_CARDS.length - 1 ? `Next: ${title(pageStep + 1)} →` : "Next →";
   $("pgBack").disabled = pageStep === 0;
   $("pgNext").disabled = pageStep === PAGE_CARDS.length - 1;
   window.scrollTo(0, 0);
