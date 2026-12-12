@@ -626,6 +626,27 @@ $("spot").innerHTML = `<option value="all">All spots</option>` +
 $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
 wzInit();
 render();
+
+// ---- Section by section: one card on screen at a time ----
+const PAGE_CARDS = Array.from(document.querySelectorAll("body > .card"));
+let pageStep = 0;
+function showPage(i) {
+  pageStep = Math.max(0, Math.min(PAGE_CARDS.length - 1, i));
+  PAGE_CARDS.forEach((c, k) => { c.hidden = k !== pageStep; });
+  $("pgLabel").textContent = `Section ${pageStep + 1} of ${PAGE_CARDS.length}: ${PAGE_CARDS[pageStep].querySelector("h2").textContent}`;
+  $("pgBack").disabled = pageStep === 0;
+  $("pgNext").disabled = pageStep === PAGE_CARDS.length - 1;
+  window.scrollTo(0, 0);
+}
+$("pgBack").addEventListener("click", () => showPage(pageStep - 1));
+$("pgNext").addEventListener("click", () => showPage(pageStep + 1));
+// Toolbar links jump to the section that holds their target
+window.addEventListener("hashchange", () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const idx = PAGE_CARDS.findIndex(c => c.querySelector("#" + CSS.escape(id)));
+  if (idx >= 0) showPage(idx);
+});
+showPage(0);
 </script>
 </body>
 </html>
