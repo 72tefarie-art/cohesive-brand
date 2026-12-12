@@ -46,6 +46,16 @@
   .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; color: #f5d76e; text-decoration: none; font-size: 1.3rem; }
   .toolbar a:hover { background: #d4af37; color: #0b0f1e; }
   h2 { scroll-margin-top: 1rem; }
+  .steps { list-style: none; padding: 0; margin: .75rem 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; font-size: 1.05rem; }
+  .steps li { border: 2px solid #2a3566; padding: .35rem .2rem; text-align: center; background: #0b0f1e; color: #9fb3d9; }
+  .steps li.done { border-color: #7CFC8A; color: #7CFC8A; }
+  .steps li.fail { border-color: #ff5d73; color: #ff5d73; }
+  .steps li.now { border-color: #ffd23f; color: #ffd23f; }
+  .panel { min-height: 130px; border: 3px solid #d4af37; padding: .9rem 1rem; background: #15302a; font-size: 1.45rem; line-height: 1.35; }
+  .panel button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1.1rem; margin: .5rem .5rem 0 0; cursor: pointer; }
+  .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
+  #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
+  @media (max-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -64,6 +74,19 @@
   <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
 </nav>
 <p>Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
+
+<div class="card" id="play">
+  <h2>🎮 Level-by-level check</h2>
+  <p>Pick a spot, drop in a picture, then click through the seven levels. Each level is one question from the flowchart.</p>
+  <p>
+    <label>Spot: <select id="wzSpot"></select></label>
+    &nbsp; <label>Picture: <input type="file" id="wzFile" accept="image/jpeg,image/png,image/gif"></label>
+  </p>
+  <ol class="steps" id="wzSteps"></ol>
+  <div class="panel" id="wzPanel">Drop a picture above to start.</div>
+  <div class="bar"><div id="wzBar"></div></div>
+  <p id="wzScore"></p>
+</div>
 
 <div class="card">
   <h2 id="rules">📖 Rules and guides</h2>
@@ -358,6 +381,118 @@ async function batchCheck(files) {
   $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
 }
 
+// ---- Level-by-level check (follows the flowchart, one level at a time) ----
+const WZ_NAMES = ["Permission", "Spot", "Shape", "Size", "File", "Edges", "Brand"];
+let wzPic = null;     // { w, h, size, type, name } for the dropped picture
+const wzClicks = {};  // level index -> "yes" or "no" for the levels you answer
+
+function wzEval(i, p, pic) {
+  if (i === 0 || i === 5 || i === 6) {
+    const ans = wzClicks[i];
+    const q = [
+      "Did you take this picture, or do you have permission to use it?",
+      "", "", "", "",
+      "Are faces, words and logos in the middle, away from the edges?",
+      "Does it fit your brand and show nothing private?"
+    ][i];
+    if (ans === "yes") return { status: "pass", msg: "Confirmed." };
+    if (ans === "no") return { status: "fail", msg: "Stop here. Don't use it until this is fixed." };
+    return { status: "ask", msg: q };
+  }
+  if (i === 1) {
+    return p.none
+      ? { status: "fail", msg: `${p.site} has no ${p.spot.toLowerCase()}, so skip this spot.` }
+      : { status: "pass", msg: `${p.site} has a ${p.spot.toLowerCase()} spot.` };
+  }
+  if (i === 2) {
+    const r = p.square ? 1 : p.ratio;
+    const right = Math.abs(pic.w / pic.h - r) / r < 0.02;
+    return right
+      ? { status: "pass", msg: "The shape fits." }
+      : { status: "crop", msg: `The shape is off. Crop it to ${p.shapeText}.` };
+  }
+  if (i === 3) {
+    const j = judge(pic.w, pic.h, p);
+    return j.ans === "no"
+      ? { status: "fail", msg: j.why }
+      : { status: "pass", msg: "Big enough for this spot." };
+  }
+  if (!OK_TYPES.includes(pic.type)) return { status: "fail", msg: "Save it as a JPG or PNG first." };
+  if (p.maxMB && pic.size > p.maxMB * 1048576) return { status: "fail", msg: `The file is over ${p.maxMB} MB. Make it smaller.` };
+  return { status: "pass", msg: "File type and size are fine." };
+}
+
+function wzRender() {
+  const p = PLACES[+$("wzSpot").value];
+  if (!wzPic) {
+    $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => `<li>${i + 1}. ${n}</li>`).join("");
+    $("wzPanel").textContent = "Drop a picture above to start.";
+    $("wzBar").style.width = "0%";
+    $("wzScore").textContent = "";
+    return;
+  }
+  const res = [];
+  let stop = null;
+  for (let i = 0; i < WZ_NAMES.length; i++) {
+    const s = wzEval(i, p, wzPic);
+    res.push(s);
+    if (s.status === "fail" || s.status === "ask") { stop = i; break; }
+  }
+  $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => {
+    const s = res[i];
+    const cls = !s ? "" : (s.status === "pass" || s.status === "crop") ? "done" : s.status === "fail" ? "fail" : "now";
+    return `<li class="${cls}">${i + 1}. ${n}</li>`;
+  }).join("");
+
+  const panel = $("wzPanel");
+  if (stop !== null && res[stop].status === "ask") {
+    panel.innerHTML = `<p>Level ${stop + 1}: ${res[stop].msg}</p>` +
+      `<button data-step="${stop}" data-ans="yes">Yes</button>` +
+      `<button class="alt" data-step="${stop}" data-ans="no">No</button>`;
+  } else if (stop !== null) {
+    panel.innerHTML = `<p><b>Stopped at level ${stop + 1} (${WZ_NAMES[stop]}).</b></p><p>${res[stop].msg}</p>` +
+      `<p>Fix this, or try another spot.</p>`;
+  } else if (res.some(s => s.status === "crop")) {
+    panel.innerHTML = `<p><b>YES, after cropping.</b></p><p>${res.filter(s => s.status === "crop").map(s => s.msg).join(" ")}</p>`;
+  } else {
+    panel.innerHTML = `<p><b>YES: use it in this spot.</b></p>`;
+  }
+
+  const points = res.filter(s => s.status === "pass" || s.status === "crop").length;
+  const score = Math.round(points / WZ_NAMES.length * 100);
+  $("wzBar").style.width = score + "%";
+  $("wzScore").textContent = `Score for ${p.site} ${p.spot}: ${score}/100 (${points} of ${WZ_NAMES.length} levels passed).`;
+}
+
+async function wzOnFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const { img, url } = await loadImage(f);
+    wzPic = { w: img.naturalWidth, h: img.naturalHeight, size: f.size, type: f.type, name: f.name };
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    wzPic = null;
+    $("wzPanel").textContent = "That file could not be opened as a picture. Try a JPG or PNG.";
+    return;
+  }
+  for (const k of Object.keys(wzClicks)) delete wzClicks[k];
+  wzRender();
+}
+
+function wzInit() {
+  $("wzSpot").innerHTML = PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
+  $("wzSpot").addEventListener("change", wzRender);
+  $("wzFile").addEventListener("change", wzOnFile);
+  $("wzPanel").addEventListener("click", e => {
+    const b = e.target.closest("button[data-step]");
+    if (!b) return;
+    wzClicks[+b.dataset.step] = b.dataset.ans;
+    wzRender();
+  });
+  wzRender();
+}
+
 function currentDims() {
   if (state) return { w: state.w, h: state.h };
   const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
@@ -433,6 +568,7 @@ $("spot").addEventListener("change", render);
 $("spot").innerHTML = `<option value="all">All spots</option>` +
   PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
 $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
+wzInit();
 render();
 </script>
 </body>
