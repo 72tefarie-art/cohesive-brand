@@ -20,6 +20,9 @@
   table { width: 100%; border-collapse: collapse; font-size: 1.05rem; color: #e6f1ff; }
   th, td { text-align: left; padding: .5rem .4rem; border-bottom: 2px solid #2a3566; vertical-align: top; }
   th { color: #4cc9f0; }
+  table.grid { width: auto; margin: .3rem 0 .6rem; }
+  table.grid th, table.grid td { text-align: center; padding: .2rem .5rem; border: 1px solid #2a3566; font-size: 1.1rem; }
+  .na { color: #9fb3d9; }
   .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
   .toolbar { display: flex; gap: .5rem; margin: .5rem 0; }
   .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; text-decoration: none; font-size: 1.3rem; }
@@ -419,11 +422,32 @@ async function batchCheck(files) {
       .filter(p => !p.none && p.minW === w && p.minH === h)
       .map(p => `${p.site} ${p.spot}`);
     const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
-    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact });
+    const grid = all.map(x => ({
+      site: x.p.site,
+      use: USE_OF[x.p.spot] || "",
+      ans: x.p.none ? "na" : x.j.ans
+    }));
+    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact, grid });
     URL.revokeObjectURL(url);
   }
   $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
   renderBatch();
+}
+
+const USE_OF = { "Profile picture": "Profile", "Header banner": "Header", "Banner": "Header", "Header cover": "Header", "Hero banner": "Hero", "Post picture": "Post", "Link preview picture": "Link" };
+const USES = ["Profile", "Header", "Post", "Link", "Hero"];
+const SITES = ["X", "LinkedIn", "Substack", "Slack", "My website"];
+// One row per site, one column per use. Green = works, yellow = works after cropping, red = no, dash = no spot exists.
+function gridFor(d) {
+  const head = `<tr><th></th>${USES.map(u => `<th>${u}</th>`).join("")}</tr>`;
+  const body = SITES.map(site => `<tr><td>${site}</td>${USES.map(use => {
+    const hit = d.grid.find(g => g.site === site && g.use === use);
+    if (!hit || hit.ans === "na") return `<td class="na">–</td>`;
+    if (hit.ans === "yes") return `<td class="yes">✔</td>`;
+    if (hit.ans === "crop") return `<td class="crop">✔ crop</td>`;
+    return `<td class="no">✘</td>`;
+  }).join("")}</tr>`).join("");
+  return `<table class="grid">${head}${body}</table>`;
 }
 
 function renderBatch() {
@@ -440,7 +464,8 @@ function renderBatch() {
     const cantText = d.cant.length ? `<br><br><b>Can't be used on:</b><br>${d.cant.map(esc).join("<br>")}` : "";
     return `<tr><td>${esc(d.name)}<br><small>${(d.size / 1048576).toFixed(2)} MB</small></td>` +
       `<td>${d.w} x ${d.h} px${sizeNote}<br><small>Type: ${pictureType(d.w, d.h)}</small></td><td>${d.qualityText}</td>` +
-      `<td>${worksText}${cantText}</td></tr>`;
+      `<td>${worksText}${cantText}</td></tr>` +
+      `<tr><td colspan="4">${gridFor(d)}</td></tr>`;
   });
   $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
 }
