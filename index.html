@@ -241,7 +241,7 @@ const PALETTE = [
   { name: "Accent teal", hex: "#0F766E" }
 ];
 const BRAND_FONTS = ["Inter", "JetBrains Mono"];
-const MATCH_DISTANCE = 60; // how close a color must be to count as on-palette (0 to about 441)
+const MATCH_DISTANCE = 25; // how close a color must be to count as on-palette (0 to about 441)
 
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
