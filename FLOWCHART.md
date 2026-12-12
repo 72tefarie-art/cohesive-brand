@@ -1,65 +1,43 @@
-# Flowchart: Can I reuse this picture?
+# Cohesive Brand: Can I use this picture?
 
-Run a candidate picture through this flowchart for each slot and platform you want to use it on. The specs come from `BRAND_GUIDE.md`.
+Follow this path for each spot you want to put a picture in. `index.html` runs the same steps for you.
 
 ```mermaid
 flowchart TD
-    Start(["Candidate picture"]) --> Rights{"Do you own it or hold a license for it?"}
-    Rights -- No --> R1["REJECT: use your own image or a licensed one"]
-    Rights -- Yes --> Slot{"Does the target site have this slot?"}
+    Start(["I have a picture"]) --> Q1{"Did I take it, or do I have permission to use it?"}
+    Q1 -- No --> N1["STOP: don't use it"]
+    Q1 -- Yes --> Q2{"Does this site have a spot for this picture?"}
 
-    Slot -- "No slot, e.g. Slack banner" --> X2["Do not use a picture for that slot"]
-    Slot -- "Profile picture" --> Sq{"Is it 1:1 square?"}
-    Slot -- "Header or banner" --> Hd{"Does it match the header ratio? X 3:1, LinkedIn 4:1, website 16:9"}
-    Slot -- "Link preview card" --> Pv{"Is it 1.91:1?"}
+    Q2 -- No --> N2["STOP: skip this spot"]
+    Q2 -- Yes --> Q3{"Is it the right shape? Square for profile pictures, wide for banners"}
 
-    Sq -- No --> C1["Crop to a square, keeping the subject centered"]
-    Sq -- Yes --> Size
-    C1 --> Size
+    Q3 -- No --> C1["Crop it to the right shape"]
+    Q3 -- Yes --> Q4
+    C1 --> Q4{"Is it big enough, even after cropping?"}
 
-    Hd -- No --> C2["Crop to the target ratio, keeping text in the middle band"]
-    Hd -- Yes --> Size
-    C2 --> Size
+    Q4 -- No --> N3["STOP: too small. Don't stretch it"]
+    Q4 -- Yes --> Q5{"Is it a JPG or PNG, and under 8 MB for LinkedIn?"}
 
-    Pv -- No --> C3["Crop to 1200 x 630 px"]
-    Pv -- Yes --> Size
-    C3 --> Size
+    Q5 -- No --> F1["Save it as a JPG or PNG, or make it smaller"]
+    F1 --> Q5
+    Q5 -- Yes --> Q6{"Are faces, words and logos in the middle, away from the edges?"}
 
-    Size{"Is it at or above the platform minimum in px?"}
-    Size -- No --> S1["STOP for this slot: do not upscale. Use it only where it still fits, or make a new image"]
-    Size -- Yes --> Fmt{"Is the format allowed? JPG, PNG or GIF; LinkedIn under 8 MB"}
+    Q6 -- No --> E1["Move it or crop it again"]
+    E1 --> Q6
+    Q6 -- Yes --> Q7{"Does it fit my brand and show nothing private?"}
 
-    Fmt -- No --> F1["Convert to JPG or PNG"]
-    F1 --> Fmt
-    Fmt -- Yes --> Safe{"Are the face, text and logos inside the safe zone?"}
-
-    Safe -- No --> SF1["Re-crop or move content toward the center"]
-    SF1 --> Safe
-    Safe -- Yes --> Brand{"Fits the brand guide, with no confidential deal, LP or internal company info?"}
-
-    Brand -- No --> B1["HOLD: revise the image or the caption before publishing"]
-    Brand -- Yes --> OK(["USE: approved for this slot and platform"])
+    Q7 -- No --> H1["HOLD: fix it before posting"]
+    Q7 -- Yes --> Yes(["YES: use it in this spot"])
 ```
 
-## Minimum sizes to check at the Size step
+## The steps in plain words
 
-| Slot | Platform | Minimum |
-| --- | --- | --- |
-| Profile | X | 400 × 400 px |
-| Profile | LinkedIn | 400 × 400 px (800 × 800 recommended) |
-| Profile | Substack | 256 × 256 px (about 600 × 600 for intro images) |
-| Profile | Slack | 512 × 512 px |
-| Profile | Own website | 400 × 400 px |
-| Header | X | 1500 × 500 px |
-| Header | LinkedIn | 1584 × 396 px |
-| Header | Substack | 1600 px wide |
-| Header | Own website | 1600 px wide |
-| Link card | X | 1200 × 628 px |
-| Link card | LinkedIn | 1200 × 627 px |
-| Link card | Substack / website OG | 1200 × 630 px |
+1. **Do I have the right to use it?** If I took it or have permission, keep going.
+2. **Does the site have that spot?** Slack, for example, has no banner.
+3. **Is the shape right?** Profile pictures are squares. Banners and link previews are wide.
+4. **Is it big enough?** Check the size after cropping. If it's still too small, stop.
+5. **Is the file type okay?** Use JPG or PNG. LinkedIn files must be under 8 MB.
+6. **Is everything visible?** Sites trim the edges, so keep the important parts in the middle.
+7. **Is it on brand and private?** If it shows anything private, hold it and fix it.
 
-## Quick examples
-
-- **A 1000 × 1000 headshot for Slack and X profiles:** square, meets 512 and 400, so **USE** for both.
-- **A 1200 × 800 photo for an X header:** ratio is wrong for 3:1, so crop to 3:1. The crop is 1200 × 400, which is below 1500 × 500, so **STOP**. Use a larger source.
-- **A 1920 × 1080 hero for the website OG card:** crop to 1.91:1 (1920 × 1005 px, no upscaling), which meets 1200 × 630, so **USE**.
+If every step says yes, the answer is **YES**.

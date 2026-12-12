@@ -1,19 +1,38 @@
-# Brand Guide
+# Cohesive Brand
 
-Image rules for my profile, header and post images across X, LinkedIn, Substack, Slack and my own website.
+Cohesive Brand is my one place for how I look online. It holds my colors, my fonts, my pictures, and the rules for where each picture can go, so I don't have to guess sizes every time I update a profile or post.
 
-## Files
+## Why it's useful
 
-- `BRAND_GUIDE.md`: positioning, dimensions, ratios, rules and privacy
-- `FLOWCHART.md`: decision flowchart for whether a picture can be reused on a given platform, plus minimum sizes and worked examples
-- `tokens/brand-tokens.json`: palette, typography and platform dimensions (fill in name and role)
-- `masters/`: source assets (avatar 1024 × 1024, wordmark SVG, OG 1200 × 630)
-- `exports/`: platform-specific crops, one folder per platform
+- **No guessing sizes.** The rules list how big each picture should be for each site.
+- **No stretched or blurry pictures.** Each spot has a clear check for size and shape.
+- **One look everywhere.** Using the same pictures and colors makes me recognizable across X, LinkedIn, Substack, Slack and my website.
 
-Empty folders hold a `.gitkeep` so git tracks them.
+## Start here
 
-## How to use
+1. Open `index.html` in a web browser (double-click it).
+2. Drop in a picture.
+3. Tick the three questions.
+4. Read the answer for each spot:
+   - **YES**: use it there.
+   - **YES after cropping**: crop it as the note says, then use it.
+   - **NO**: don't use it there. The note says why.
 
-1. Start from the 1024 × 1024 master image.
-2. For a new picture, open `FLOWCHART.md` and follow the chart for each slot and platform.
-3. Only upload a picture after it reaches a **USE** result.
+Nothing is uploaded. The check runs on my computer.
+
+## What's in the folder
+
+- `index.html`: the picture checker
+- `BRAND_GUIDE.md`: the picture sizes and plain rules
+- `FLOWCHART.md`: the decision path as a diagram
+- `CHECKLIST.md`: a short checklist to use before posting a new picture
+- `tokens/brand-tokens.json`: colors, fonts and sizes (fill in name and role)
+- `masters/`: main pictures (empty for now)
+- `exports/`: ready-to-upload copies, one folder per site (empty for now)
+
+Empty folders hold a `.gitkeep` file so git keeps them.
+
+## Keeping it up to date
+
+- If a site changes its picture sizes, update the `PLACES` list at the top of `index.html` and the table in `BRAND_GUIDE.md`.
+- When I make a new main picture, save it in `masters/`, then make the copies for each site in `exports/`.
