@@ -24,11 +24,11 @@
   .no { color: #B91C1C; font-weight: 700; }
   .wait { color: #1D4ED8; font-weight: 700; }
   #summary { font-weight: 600; }
-  body { background: #0b0f1e; color: #e6f1ff; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; }
+  body { background: radial-gradient(circle at top, #245445, #1e3f35 60%, #15302a); color: #f4efe1; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; }
   h1 { font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #ffd23f; text-shadow: 3px 3px 0 #b5179e; line-height: 1.7; }
-  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #4cc9f0; line-height: 1.6; }
-  .card { background: #141a33; border: 3px solid #4cc9f0; border-radius: 0; box-shadow: 6px 6px 0 #000; }
-  #drop { background: #0b0f1e; border: 3px dashed #ffd23f; color: #ffd23f; border-radius: 0; font-family: 'VT323', monospace; font-size: 1.6rem; }
+  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #f5d76e; line-height: 1.6; }
+  .card { background: #173a31; border: 3px solid #d4af37; border-radius: 0; box-shadow: 6px 6px 0 #000; }
+  #drop { background: #15302a; border: 3px dashed #d4af37; color: #ffd23f; border-radius: 0; font-family: 'VT323', monospace; font-size: 1.6rem; }
   #drop:hover { background: #1d2547; }
   table { background: transparent; color: #e6f1ff; }
   th, td { border-bottom: 2px solid #2a3566; }
@@ -42,6 +42,10 @@
   .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #f72585, #ffd23f, #7CFC8A); transition: width .4s; }
   .levelup { color: #7CFC8A; animation: blink 1s steps(2, start) infinite; }
   @keyframes blink { to { visibility: hidden; } }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 1rem; }
+  .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; color: #f5d76e; text-decoration: none; font-size: 1.3rem; }
+  .toolbar a:hover { background: #d4af37; color: #0b0f1e; }
+  h2 { scroll-margin-top: 1rem; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -49,10 +53,19 @@
 <body>
 
 <h1>Cohesive Brand: Can I use this picture?</h1>
+<nav class="toolbar">
+  <a href="#rules">📖 Rules</a>
+  <a href="#picture">📸 Check a Picture</a>
+  <a href="#questions">✅ Questions</a>
+  <a href="#colors">🎨 Colors &amp; Fonts</a>
+  <a href="#size">📐 Size Check</a>
+  <a href="#results">🏁 Results</a>
+  <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
+</nav>
 <p>Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
 
 <div class="card">
-  <h2>Rules and guides</h2>
+  <h2 id="rules">📖 Rules and guides</h2>
   <p>
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/BRAND_GUIDE.md">Picture sizes and rules</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/FLOWCHART.md">Decision flowchart</a> ·
@@ -62,6 +75,7 @@
 </div>
 
 <div class="card">
+  <h2 id="picture">📸 Your picture</h2>
   <div id="drop">Click here or drop a picture (JPG or PNG)</div>
   <input type="file" id="file" accept="image/jpeg,image/png,image/gif" hidden>
   <img id="preview" alt="Your picture">
@@ -69,7 +83,7 @@
 </div>
 
 <div class="card">
-  <h2>Three questions only you can answer</h2>
+  <h2 id="questions">✅ Three questions only you can answer</h2>
   <p>Tick each one that is true. The answers below update as you tick.</p>
   <div class="check">
     <label><input type="checkbox" id="c-rights"> I took this picture, or I have permission to use it.</label>
@@ -79,7 +93,7 @@
 </div>
 
 <div class="card">
-  <h2>Colors and fonts</h2>
+  <h2 id="colors">🎨 Colors and fonts</h2>
   <p>Drop in a picture to score its colors against my palette. Type the fonts you use below to check them against my fonts.</p>
   <div id="colors"></div>
   <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
@@ -87,7 +101,7 @@
 </div>
 
 <div class="card">
-  <h2>Check a size without a picture</h2>
+  <h2 id="size">📐 Check a size without a picture</h2>
   <p>Pick a spot, or leave it on "All spots," and type the width and height in pixels. A dropped picture fills these in for you.</p>
   <p>
     <label>Spot: <select id="spot"></select></label>
@@ -97,7 +111,7 @@
 </div>
 
 <div class="card">
-  <h2>Where can it go?</h2>
+  <h2 id="results">🏁 Where can it go?</h2>
   <p id="summary">Drop in a picture or type a width and height to see the answers.</p>
   <div class="bar"><div id="power"></div></div>
   <p id="hud"></p>
@@ -301,7 +315,7 @@ function render() {
   $("power").style.width = power + "%";
   $("hud").innerHTML = power === 100
     ? '<span class="levelup">LEVEL UP! EVERY SPOT IS READY.</span>'
-    : `BRAND POWER ${power}%  |  ${yes} READY  |  ${crop} NEED A CROP  |  ${no} BLOCKED`;
+    : `🧑🏾‍🏫 COACH SAYS: BRAND POWER ${power}%  |  ${yes} READY  |  ${crop} NEED A CROP  |  ${no} BLOCKED`;
 }
 
 $("drop").onclick = () => $("file").click();
