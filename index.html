@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cohesive Brand: Can I use this picture?</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #111827; line-height: 1.5; background: #FFFFFF; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  .card { border: 1px solid #E5E7EB; border-radius: 10px; padding: 1rem 1.25rem; margin: 1rem 0; background: #F6F8FA; }
+  #drop { border: 2px dashed #1D4ED8; border-radius: 10px; padding: 1.75rem; text-align: center; background: #FFFFFF; cursor: pointer; color: #1D4ED8; font-weight: 600; }
+  #drop:hover { background: #EFF6FF; }
+  #preview { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 1rem; display: none; }
+  #facts { color: #4B5563; margin: .5rem 0 0; }
+  .check label { display: block; margin: .45rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; background: #FFFFFF; }
+  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
+  th { color: #4B5563; font-weight: 600; }
+  small { color: #4B5563; }
+  .yes { color: #047857; font-weight: 700; }
+  .crop { color: #B45309; font-weight: 700; }
+  .no { color: #B91C1C; font-weight: 700; }
+  .wait { color: #1D4ED8; font-weight: 700; }
+  #summary { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Cohesive Brand: Can I use this picture?</h1>
+<p>Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
+
+<div class="card">
+  <div id="drop">Click here or drop a picture (JPG or PNG)</div>
+  <input type="file" id="file" accept="image/jpeg,image/png,image/gif" hidden>
+  <img id="preview" alt="Your picture">
+  <p id="facts">No picture yet.</p>
+</div>
+
+<div class="card">
+  <h2>Three questions only you can answer</h2>
+  <p>Tick each one that is true. The answers below update as you tick.</p>
+  <div class="check">
+    <label><input type="checkbox" id="c-rights"> I took this picture, or I have permission to use it.</label>
+    <label><input type="checkbox" id="c-safe"> Faces, words and logos sit in the middle, away from the edges.</label>
+    <label><input type="checkbox" id="c-brand"> It fits my brand and shows nothing private (no unannounced deals, investor details or internal numbers).</label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Check a size without a picture</h2>
+  <p>Pick a spot, or leave it on "All spots," and type the width and height in pixels. A dropped picture fills these in for you.</p>
+  <p>
+    <label>Spot: <select id="spot"></select></label>
+    &nbsp; <label>Width: <input type="number" id="tw" min="1" style="width:6rem"> px</label>
+    &nbsp; <label>Height: <input type="number" id="th" min="1" style="width:6rem"> px</label>
+  </p>
+</div>
+
+<div class="card">
+  <h2>Where can it go?</h2>
+  <p id="summary">Drop in a picture or type a width and height to see the answers.</p>
+  <table id="results"></table>
+</div>
+
+<script>
+// Plain-language rules. Sizes are in pixels. "ratio" is width divided by height.
+// Keep these in step with BRAND_GUIDE.md.
+const PLACES = [
+  { site: "X", spot: "Profile picture", square: true, shapeText: "square", minW: 400, minH: 400 },
+  { site: "X", spot: "Header banner", ratio: 3, shapeText: "3 to 1 wide", minW: 1500, minH: 500 },
+  { site: "X", spot: "Post picture", ratio: 16 / 9, shapeText: "16 to 9 wide", minW: 1200, minH: 675 },
+  { site: "X", spot: "Link preview picture", ratio: 1200 / 628, shapeText: "about 1.9 to 1 wide", minW: 1200, minH: 628 },
+
+  { site: "LinkedIn", spot: "Profile picture", square: true, shapeText: "square", minW: 400, minH: 400, note: "800 x 800 looks best" },
+  { site: "LinkedIn", spot: "Banner", ratio: 4, shapeText: "4 to 1 wide", minW: 1584, minH: 396 },
+  { site: "LinkedIn", spot: "Link preview picture", ratio: 1200 / 627, shapeText: "about 1.9 to 1 wide", minW: 1200, minH: 627, maxMB: 8 },
+
+  { site: "Substack", spot: "Profile picture", square: true, shapeText: "square", minW: 256, minH: 256 },
+  { site: "Substack", spot: "Header cover", ratio: 16 / 9, shapeText: "16 to 9 wide", minW: 1600, minH: 900 },
+  { site: "Substack", spot: "Link preview picture", ratio: 1200 / 630, shapeText: "about 1.9 to 1 wide", minW: 1200, minH: 630 },
+
+  { site: "Slack", spot: "Profile picture", square: true, shapeText: "square", minW: 512, minH: 512 },
+  { site: "Slack", spot: "Banner", none: true },
+
+  { site: "My website", spot: "Profile picture", square: true, shapeText: "square", minW: 400, minH: 400 },
+  { site: "My website", spot: "Hero banner", ratio: 16 / 9, shapeText: "16 to 9 wide", minW: 1600, minH: 900 },
+  { site: "My website", spot: "Link preview picture", ratio: 1200 / 630, shapeText: "about 1.9 to 1 wide", minW: 1200, minH: 630 }
+];
+
+const OK_TYPES = ["image/jpeg", "image/png", "image/gif"];
+let state = null;
+const $ = id => document.getElementById(id);
+
+// Step 1 to 3 of the flowchart: does the spot exist, is the shape right, is it big enough?
+function judge(w, h, p) {
+  if (p.none) {
+    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it." };
+  }
+  const r = p.square ? 1 : p.ratio;
+  const rightShape = Math.abs(w / h - r) / r < 0.02;
+  let cw = w, ch = h;
+  if (!rightShape) {
+    if (w / h > r) { ch = h; cw = Math.floor(h * r); }
+    else { cw = w; ch = Math.floor(w / r); }
+  }
+  if (cw < p.minW || ch < p.minH) {
+    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px, and this spot needs at least ${p.minW} x ${p.minH} px. Don't stretch it. Find a bigger version.` };
+  }
+  if (!rightShape) {
+    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px, keeping the important parts in the middle.` };
+  }
+  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).` };
+}
+
+function load(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    state = { w: img.naturalWidth, h: img.naturalHeight, size: file.size, type: file.type, name: file.name };
+    $("preview").src = url;
+    $("preview").style.display = "block";
+    $("facts").textContent = `${file.name}: ${state.w} x ${state.h} px, ${(file.size / 1048576).toFixed(2)} MB`;
+    $("tw").value = state.w;
+    $("th").value = state.h;
+    render();
+  };
+  img.onerror = () => {
+    state = null;
+    $("facts").textContent = "That file could not be opened as a picture. Try a JPG or PNG.";
+  };
+  img.src = url;
+}
+
+function currentDims() {
+  if (state) return { w: state.w, h: state.h };
+  const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
+  return (w > 0 && h > 0) ? { w, h } : null;
+}
+
+function render() {
+  const d = currentDims();
+  if (!d) {
+    $("results").innerHTML = "";
+    $("summary").textContent = "Drop in a picture or type a width and height to see the answers.";
+    return;
+  }
+  const fileTypeOk = !state || OK_TYPES.includes(state.type);
+  const ticked = ["c-rights", "c-safe", "c-brand"].every(id => $(id).checked);
+  const pick = $("spot").value;
+  let yes = 0, crop = 0, no = 0, waiting = 0;
+
+  const rows = PLACES.filter((p, i) => pick === "all" || String(i) === pick).map(p => {
+    let j = judge(d.w, d.h, p);
+    let { ans, text, why } = j;
+    if (ans !== "no") {
+      if (state && !fileTypeOk) {
+        ans = "no"; text = "NO";
+        why = "Save it as a JPG or PNG first. This file type isn't accepted.";
+      } else if (state && p.maxMB && state.size > p.maxMB * 1048576) {
+        ans = "no"; text = "NO";
+        why = `The file is over ${p.maxMB} MB. Make it smaller.`;
+      } else if (!ticked) {
+        ans = "wait"; text = "WAITING";
+        why = "Shape and size are fine. Tick the three questions above to finish.";
+      }
+    }
+    if (ans === "yes") yes++;
+    else if (ans === "crop") crop++;
+    else if (ans === "no") no++;
+    else waiting++;
+    const note = p.note ? ` (${p.note})` : "";
+    const need = p.none ? "" : `<br><small>${p.shapeText}, at least ${p.minW} x ${p.minH} px${note}</small>`;
+    return `<tr><td>${p.site}</td><td>${p.spot}${need}</td><td class="${ans}">${text}</td><td>${why}</td></tr>`;
+  });
+
+  $("results").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Can I use it?</th><th>Why, in plain words</th></tr>` + rows.join("");
+
+  let summary = `Yes: ${yes}. Yes after cropping: ${crop}. No: ${no}.`;
+  if (waiting) summary += " Tick the three questions to finish the check.";
+  $("summary").textContent = summary;
+}
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => load(e.target.files[0]);
+$("drop").addEventListener("dragover", e => e.preventDefault());
+$("drop").addEventListener("drop", e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+["c-rights", "c-safe", "c-brand"].forEach(id => $(id).addEventListener("change", render));
+["tw", "th"].forEach(id => $(id).addEventListener("input", () => { state = null; $("preview").style.display = "none"; $("facts").textContent = "Typed size in use. No picture yet."; render(); }));
+$("spot").addEventListener("change", render);
+
+// Fill the spot picker from the PLACES list
+$("spot").innerHTML = `<option value="all">All spots</option>` +
+  PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
+render();
+</script>
+</body>
+</html>
