@@ -333,18 +333,29 @@ async function batchCheck(files) {
     const { img, url } = loaded;
     const w = img.naturalWidth, h = img.naturalHeight;
     const q = qualityScore(img);
-    const fits = PLACES
-      .map(p => ({ p, j: judge(w, h, p) }))
+    const all = PLACES.map(p => ({ p, j: judge(w, h, p) }));
+    const fits = all
       .filter(x => x.j.ans === "yes" || x.j.ans === "crop")
       .map(x => `${x.p.site} ${x.p.spot}${x.j.ans === "crop" ? " (after cropping)" : ""}`);
+    const cant = all
+      .filter(x => x.j.ans === "no")
+      .map(x => `${x.p.site} ${x.p.spot}: ${x.j.step || x.j.why}`);
+    const exact = PLACES
+      .filter(p => !p.none && p.minW === w && p.minH === h)
+      .map(p => `${p.site} ${p.spot}`);
     const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
+    const sizeNote = exact.length
+      ? `<br><small>Exact standard size for: ${exact.map(esc).join(", ")}</small>`
+      : `<br><small>Not an exact standard size from my list</small>`;
+    const worksText = fits.length ? fits.join("<br>") : "No spots yet. Try a bigger or differently shaped picture.";
+    const cantText = cant.length ? `<br><br><b>Can't be used on:</b><br>${cant.join("<br>")}` : "";
     rows.push(`<tr><td>${esc(f.name)}<br><small>${(f.size / 1048576).toFixed(2)} MB</small></td>` +
-      `<td>${w} x ${h} px</td><td>${qualityText}</td>` +
-      `<td>${fits.length ? fits.join("<br>") : "No spots yet. Try a bigger or differently shaped picture."}</td></tr>`);
+      `<td>${w} x ${h} px${sizeNote}</td><td>${qualityText}</td>` +
+      `<td>${worksText}${cantText}</td></tr>`);
     URL.revokeObjectURL(url);
   }
   $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
-  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for</th></tr>` + rows.join("");
+  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
 }
 
 function currentDims() {
