@@ -55,6 +55,7 @@
   .panel button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1.1rem; margin: .5rem .5rem 0 0; cursor: pointer; }
   .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
   #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
+  .panel button:disabled { opacity: .35; cursor: not-allowed; }
   @media (max-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -384,7 +385,7 @@ async function batchCheck(files) {
 // ---- Level-by-level check (follows the flowchart, one level at a time) ----
 const WZ_NAMES = ["Permission", "Spot", "Shape", "Size", "File", "Edges", "Brand"];
 let wzPic = null;     // { w, h, size, type, name } for the dropped picture
-let wzView = null;    // level you are looking at (null = follow the flow)
+let wzView = 0;       // the one level on screen
 let wzLast = 0;       // furthest level the flow has reached
 const wzClicks = {};  // level index -> "yes" or "no" for the levels you answer
 
@@ -448,9 +449,14 @@ function wzRender() {
   }).join("");
 
   const panel = $("wzPanel");
-  const nav = `<p class="nav"><button class="alt" data-nav="back">← Back</button> ` +
-    `<button class="alt" data-nav="next">Next →</button> ` +
+  const canNext = !!res[wzView] && (res[wzView].status === "pass" || res[wzView].status === "crop");
+  const nav = `<p class="nav"><button class="alt" data-nav="back"${wzView > 0 ? "" : " disabled"}>← Back</button> ` +
+    `<button class="alt" data-nav="next"${canNext && wzView < WZ_NAMES.length - 1 ? "" : " disabled"}>Next →</button> ` +
     `<button class="alt" data-nav="reset">Start over</button></p>`;
+  const verdict = stop !== null ? "" :
+    (res.some(s => s.status === "crop")
+      ? "<p><b>YES, after cropping.</b></p>"
+      : "<p><b>YES: use it in this spot.</b></p>");
   if (wzView !== null) {
     const i = wzView, s = res[i];
     if (!s) {
@@ -460,7 +466,8 @@ function wzRender() {
         `<button data-step="${i}" data-ans="yes">Yes</button><button class="alt" data-step="${i}" data-ans="no">No</button>` + nav;
     } else {
       const word = s.status === "fail" ? "stopped here" : s.status === "crop" ? "passes after cropping" : "passed";
-      panel.innerHTML = `<p><b>Level ${i + 1} (${WZ_NAMES[i]}): ${word}.</b></p><p>${s.msg}</p>` + nav;
+      panel.innerHTML = `<p><b>Level ${i + 1} (${WZ_NAMES[i]}): ${word}.</b></p><p>${s.msg}</p>` +
+        (i === WZ_NAMES.length - 1 ? verdict : "") + nav;
     }
   } else if (stop !== null && res[stop].status === "ask") {
     panel.innerHTML = `<p>Level ${stop + 1}: ${res[stop].msg}</p>` +
@@ -496,7 +503,7 @@ async function wzOnFile(e) {
     return;
   }
   for (const k of Object.keys(wzClicks)) delete wzClicks[k];
-  wzView = null;
+  wzView = 0;
   wzRender();
 }
 
@@ -509,14 +516,14 @@ function wzInit() {
     if (!b) return;
     if (b.dataset.step !== undefined) {
       wzClicks[+b.dataset.step] = b.dataset.ans;
-      wzView = null;
+      wzView = b.dataset.ans === "yes" ? Math.min(WZ_NAMES.length - 1, +b.dataset.step + 1) : +b.dataset.step;
     } else if (b.dataset.nav === "back") {
       wzView = Math.max(0, (wzView ?? wzLast) - 1);
     } else if (b.dataset.nav === "next") {
       wzView = Math.min(WZ_NAMES.length - 1, (wzView ?? wzLast) + 1);
     } else if (b.dataset.nav === "reset") {
       wzPic = null;
-      wzView = null;
+      wzView = 0;
       wzLast = 0;
       for (const k of Object.keys(wzClicks)) delete wzClicks[k];
       $("wzFile").value = "";
