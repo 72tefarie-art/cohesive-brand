@@ -23,6 +23,9 @@
   .pic { border: 2px solid #2a3566; padding: .35rem .6rem; margin: .35rem 0; font-size: 1.1rem; line-height: 1.25; }
   .pic small { color: #9fb3d9; }
   .pic .uses { margin-top: .2rem; }
+  .pic .strip { margin-top: .2rem; color: #7CFC8A; letter-spacing: .02em; }
+  .pic .strip span { color: #7CFC8A; }
+  .pic .strip span.no { color: #ff5d73; }
   .pic details { margin-top: .2rem; font-size: 1rem; color: #9fb3d9; }
   .pic summary { cursor: pointer; }
   .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
@@ -452,13 +455,20 @@ function renderBatch() {
       .map(u => `<div><b>${u}:</b> ${d.byUse[u].map(esc).join(", ")}</div>`);
     const useBlock = lines.length ? lines.join("") : "<div>No spot fits this picture yet.</div>";
     const exact = d.exact.length ? ` · exact size for ${d.exact.map(esc).join(", ")}` : "";
+    const small = d.cant.filter(c => c.includes("too small")).length;
+    const summary = small === d.cant.length
+      ? `Too small for ${small} spot${small === 1 ? "" : "s"}`
+      : `Why not the other ${d.cant.length} spot${d.cant.length === 1 ? "" : "s"}`;
     const why = d.cant.length
-      ? `<details><summary>Why not the rest (${d.cant.length})</summary>${d.cant.map(esc).join("<br>")}</details>`
+      ? `<details><summary>${summary}</summary>${d.cant.map(esc).join("<br>")}</details>`
       : "";
+    const strip = USES.map(u => d.byUse[u] && d.byUse[u].length
+      ? `<span>✔ ${u}</span>`
+      : `<span class="no">✘ ${u}</span>`).join("  ");
     const notes = d.qNotes ? ` · ${esc(d.qNotes)}` : "";
     return `<div class="pic"><b>${esc(d.name)}</b><br>` +
       `<small>${d.w} x ${d.h} px · ${(d.size / 1048576).toFixed(2)} MB · ${pictureType(d.w, d.h)} · quality ${d.qualityText}${notes}${exact}</small>` +
-      `<div class="uses">${useBlock}</div>${why}</div>`;
+      `<div class="uses">${useBlock}</div><div class="strip">${strip}</div>${why}</div>`;
   }).join("");
 }
 
