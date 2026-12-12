@@ -24,7 +24,27 @@
   .no { color: #B91C1C; font-weight: 700; }
   .wait { color: #1D4ED8; font-weight: 700; }
   #summary { font-weight: 600; }
+  body { background: #0b0f1e; color: #e6f1ff; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; }
+  h1 { font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #ffd23f; text-shadow: 3px 3px 0 #b5179e; line-height: 1.7; }
+  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #4cc9f0; line-height: 1.6; }
+  .card { background: #141a33; border: 3px solid #4cc9f0; border-radius: 0; box-shadow: 6px 6px 0 #000; }
+  #drop { background: #0b0f1e; border: 3px dashed #ffd23f; color: #ffd23f; border-radius: 0; font-family: 'VT323', monospace; font-size: 1.6rem; }
+  #drop:hover { background: #1d2547; }
+  table { background: transparent; color: #e6f1ff; }
+  th, td { border-bottom: 2px solid #2a3566; }
+  th { color: #4cc9f0; }
+  small { color: #9fb3d9; }
+  .yes { color: #7CFC8A; } .crop { color: #ffd23f; } .no { color: #ff5d73; } .wait { color: #4cc9f0; }
+  input, select { background: #0b0f1e; color: #e6f1ff; border: 2px solid #4cc9f0; font-family: inherit; font-size: 1.1rem; padding: 2px 4px; }
+  a { color: #ffd23f; }
+  #hud { font-family: 'Press Start 2P', monospace; font-size: .55rem; line-height: 1.8; margin: .5rem 0; }
+  .bar { height: 22px; background: #0b0f1e; border: 3px solid #ffd23f; margin-top: .75rem; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #f72585, #ffd23f, #7CFC8A); transition: width .4s; }
+  .levelup { color: #7CFC8A; animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -79,6 +99,8 @@
 <div class="card">
   <h2>Where can it go?</h2>
   <p id="summary">Drop in a picture or type a width and height to see the answers.</p>
+  <div class="bar"><div id="power"></div></div>
+  <p id="hud"></p>
   <table id="results"></table>
 </div>
 
@@ -230,6 +252,8 @@ function render() {
   const d = currentDims();
   if (!d) {
     $("results").innerHTML = "";
+    $("power").style.width = "0%";
+    $("hud").textContent = "";
     $("summary").textContent = "Drop in a picture or type a width and height to see the answers.";
     return;
   }
@@ -272,6 +296,12 @@ function render() {
   let summary = `Yes: ${yes}. Yes after cropping: ${crop}. No: ${no}.`;
   if (waiting) summary += " Tick the three questions to finish the check.";
   $("summary").textContent = summary;
+  const total = yes + crop + no + waiting;
+  const power = total ? Math.round((yes * 100 + crop * 60) / total) : 0;
+  $("power").style.width = power + "%";
+  $("hud").innerHTML = power === 100
+    ? '<span class="levelup">LEVEL UP! EVERY SPOT IS READY.</span>'
+    : `BRAND POWER ${power}%  |  ${yes} READY  |  ${crop} NEED A CROP  |  ${no} BLOCKED`;
 }
 
 $("drop").onclick = () => $("file").click();
