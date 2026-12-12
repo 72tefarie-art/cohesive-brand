@@ -72,7 +72,7 @@
 <nav class="toolbar">
   <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
 </nav>
-<p>Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
+<p id="intro">Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
 <nav class="pagenav" aria-label="Sections">
   <button id="pgBack">← Previous section</button>
   <span id="pgLabel"></span>
@@ -630,6 +630,7 @@ function showPage(i) {
   const title = k => PAGE_CARDS[k].querySelector("h2").textContent.trim();
   $("pgBack").textContent = pageStep > 0 ? `← Back to: ${title(pageStep - 1)}` : "← Back";
   $("pgNext").textContent = pageStep < PAGE_CARDS.length - 1 ? `Next: ${title(pageStep + 1)} →` : "Next →";
+  $("intro").hidden = pageStep !== 0;
   $("pgBack").disabled = pageStep === 0;
   $("pgNext").disabled = pageStep === PAGE_CARDS.length - 1;
   window.scrollTo(0, 0);
