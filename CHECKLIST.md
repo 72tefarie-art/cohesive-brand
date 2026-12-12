@@ -1,37 +1,43 @@
 # Checklist: Before I Put a New Picture Anywhere
 
-Go through these in order. If any answer is No, stop at that step and fix it.
+Go through these in order, the same order as the flowchart in `FLOWCHART.md`. If any answer is No, stop at that step and fix it.
 
-## Step 1: Does the spot exist?
+## Step 1: Permission
+
+- [ ] I took this picture, or I have permission to use it.
+
+## Step 2: Does the site have this spot?
 
 - [ ] The site has a place for this kind of picture.
   - Example: Slack has no banner. Skip it.
 
-## Step 2: Is it big and sharp enough?
+## Step 3: Is the shape right?
+
+- [ ] It's the right shape: square for profile pictures, wide for banners.
+- [ ] If I need to crop it, it's still big enough afterward.
+
+## Step 4: Is it big enough?
 
 - [ ] It meets the minimum size for that spot (see `BRAND_GUIDE.md`).
 - [ ] I didn't stretch a small picture to make it bigger.
-  - If it's too small, it will look fuzzy. Find a bigger one.
 
-## Step 3: Does the shape fit?
+## Step 5: Is the file OK?
 
-- [ ] It's the right shape: square for profile pictures, wide for banners.
-- [ ] If I cropped it, faces, words and logos are still fully visible.
-  - Sites trim the edges, so keep important parts in the middle.
+- [ ] It's a JPG or PNG.
+- [ ] For LinkedIn, it's under 8 MB.
 
-## Step 4: Is it on brand and safe to share?
+## Step 6: Are the edges clear?
+
+- [ ] Faces, words and logos are inside the middle, away from the edges. Sites trim the edges.
+
+## Step 7: Is it on brand and private-safe?
 
 - [ ] It matches my look (colors, fonts, tone).
 - [ ] It shows nothing private: no unannounced deals, investor or fund numbers, internal company information, or confidential founder numbers.
   - If anything is private, put it on Hold and fix it first.
 
-## File check
-
-- [ ] It's a JPG or PNG.
-- [ ] For LinkedIn, it's under 8 MB.
-
 ## Fastest way
 
-Drop the picture into `index.html` and tick the three questions. It runs all of these checks for you.
+Use the **Check many pictures at once** section of `index.html`. It checks steps 2 to 5 from the picture itself. Then tick the one box that confirms steps 1, 6 and 7. The **Level-by-level check** section walks one picture through all seven steps.
 
 If all the boxes are ticked, use it.

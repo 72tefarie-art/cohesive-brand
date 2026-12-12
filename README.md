@@ -10,19 +10,24 @@ Cohesive Brand is my one place for how I look online. It holds my colors, my fon
 
 ## Start here
 
-1. Open `index.html` in a web browser (double-click it).
-2. Drop in a picture.
-3. Tick the three questions.
-4. Read the answer for each spot:
-   - **YES**: use it there.
-   - **YES after cropping**: crop it as the note says, then use it.
-   - **NO**: don't use it there. The note says why.
+Open `index.html` in a web browser (double-click it). It has five sections, and the buttons at the top move you through them in order:
 
-Nothing is uploaded. The check runs on my computer.
+1. **Level-by-level check:** pick a spot, drop in a picture, and click through the seven steps of the flowchart.
+2. **Rules and guides:** links to the sizes, the flowchart, the checklist and this README.
+3. **Check many pictures at once:** drop in as many pictures as you like. The page works out which spots each one fits from its size alone. Then tick one box to confirm permission, edges and brand.
+4. **Colors and fonts:** score a picture's colors against my palette, and check the fonts I use.
+5. **Check a size:** type a width and height to see which spots it fits. This checks size only.
+
+Results are one of three answers:
+- **YES:** use it in that spot.
+- **YES after cropping:** crop it as the note says, then use it.
+- **NO:** don't use it in that spot. The note says why.
+
+Nothing is uploaded. The check runs in the browser.
 
 ## The decision flowchart
 
-Follow this path for each spot before using a picture there. The checker runs the same steps.
+Follow this path for each spot before using a picture there. The level-by-level check runs these same steps.
 
 ```mermaid
 flowchart TD
@@ -66,5 +71,5 @@ Empty folders hold a `.gitkeep` file so git keeps them.
 
 ## Keeping it up to date
 
-- If a site changes its picture sizes, update the `PLACES` list at the top of `index.html` and the table in `BRAND_GUIDE.md`.
+- If a site changes its picture sizes, update the `PLACES` list at the top of `index.html` and the table in `BRAND_GUIDE.md`. Those are the only two places the sizes live.
 - When I make a new main picture, save it in `masters/`, then make the copies for each site in `exports/`.
