@@ -20,9 +20,11 @@
   table { width: 100%; border-collapse: collapse; font-size: 1.05rem; color: #e6f1ff; }
   th, td { text-align: left; padding: .5rem .4rem; border-bottom: 2px solid #2a3566; vertical-align: top; }
   th { color: #4cc9f0; }
-  table.grid { width: auto; margin: .3rem 0 .6rem; }
-  table.grid th, table.grid td { text-align: center; padding: .2rem .5rem; border: 1px solid #2a3566; font-size: 1.1rem; }
-  .na { color: #9fb3d9; }
+  .pic { border: 2px solid #2a3566; padding: .35rem .6rem; margin: .35rem 0; font-size: 1.1rem; line-height: 1.25; }
+  .pic small { color: #9fb3d9; }
+  .pic .uses { margin-top: .2rem; }
+  .pic details { margin-top: .2rem; font-size: 1rem; color: #9fb3d9; }
+  .pic summary { cursor: pointer; }
   .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
   .toolbar { display: flex; gap: .5rem; margin: .5rem 0; }
   .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; text-decoration: none; font-size: 1.3rem; }
@@ -89,7 +91,7 @@
   <input type="file" id="batchFiles" multiple accept="image/jpeg,image/png,image/gif">
   <p><label><input type="checkbox" id="batchConfirm"> I've checked permission, edges and brand for these pictures.</label></p>
   <p id="batchStatus"></p>
-  <table id="batchResults"></table>
+  <div id="batchResults"></div>
 </section>
 
 <section class="card">
@@ -412,22 +414,22 @@ async function batchCheck(files) {
     const w = img.naturalWidth, h = img.naturalHeight;
     const q = qualityScore(img);
     const all = PLACES.map(p => ({ p, j: judge(w, h, p) }));
-    const fits = all
-      .filter(x => x.j.ans === "yes" || x.j.ans === "crop")
-      .map(x => `${x.p.site} ${x.p.spot}${x.j.ans === "crop" ? " (after cropping)" : ""}`);
+    const byUse = {};
+    all.forEach(x => {
+      if (x.p.none || x.j.ans === "no") return;
+      const u = USE_OF[x.p.spot];
+      if (!u) return;
+      (byUse[u] = byUse[u] || []).push(x.p.site + (x.j.ans === "crop" ? " (after cropping)" : ""));
+    });
     const cant = all
       .filter(x => x.j.ans === "no")
       .map(x => `${x.p.site} ${x.p.spot}: ${x.j.step || x.j.why}`);
     const exact = PLACES
       .filter(p => !p.none && p.minW === w && p.minH === h)
       .map(p => `${p.site} ${p.spot}`);
-    const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
-    const grid = all.map(x => ({
-      site: x.p.site,
-      use: USE_OF[x.p.spot] || "",
-      ans: x.p.none ? "na" : x.j.ans
-    }));
-    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact, grid });
+    const qualityText = `${q.score}/100`;
+    const qNotes = q.notes.join("; ");
+    batchData.push({ name: f.name, size: f.size, w, h, qualityText, qNotes, cant, exact, byUse });
     URL.revokeObjectURL(url);
   }
   $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
@@ -436,38 +438,28 @@ async function batchCheck(files) {
 
 const USE_OF = { "Profile picture": "Profile", "Header banner": "Header", "Banner": "Header", "Header cover": "Header", "Hero banner": "Hero", "Post picture": "Post", "Link preview picture": "Link" };
 const USES = ["Profile", "Header", "Post", "Link", "Hero"];
-const SITES = ["X", "LinkedIn", "Substack", "Slack", "My website"];
-// One row per site, one column per use. Green = works, yellow = works after cropping, red = no, dash = no spot exists.
-function gridFor(d) {
-  const head = `<tr><th></th>${USES.map(u => `<th>${u}</th>`).join("")}</tr>`;
-  const body = SITES.map(site => `<tr><td>${site}</td>${USES.map(use => {
-    const hit = d.grid.find(g => g.site === site && g.use === use);
-    if (!hit || hit.ans === "na") return `<td class="na">–</td>`;
-    if (hit.ans === "yes") return `<td class="yes">✔</td>`;
-    if (hit.ans === "crop") return `<td class="crop">✔ crop</td>`;
-    return `<td class="no">✘</td>`;
-  }).join("")}</tr>`).join("");
-  return `<table class="grid">${head}${body}</table>`;
-}
 
+// One card per picture: what it works for, grouped by use. Reasons for the rest sit in a folded list.
 function renderBatch() {
   const confirmed = $("batchConfirm").checked;
-  const rows = batchData.map(d => {
-    if (d.error) return `<tr><td>${esc(d.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`;
-    const sizeNote = d.exact.length
-      ? `<br><small>Exact standard size for: ${d.exact.map(esc).join(", ")}</small>`
-      : `<br><small>Not an exact standard size from my list</small>`;
-    const suffix = confirmed ? "" : " <small>(needs your check below)</small>";
-    const worksText = d.fits.length
-      ? d.fits.map(s => esc(s) + suffix).join("<br>")
-      : "No spots yet. Try a bigger or differently shaped picture.";
-    const cantText = d.cant.length ? `<br><br><b>Can't be used on:</b><br>${d.cant.map(esc).join("<br>")}` : "";
-    return `<tr><td>${esc(d.name)}<br><small>${(d.size / 1048576).toFixed(2)} MB</small></td>` +
-      `<td>${d.w} x ${d.h} px${sizeNote}<br><small>Type: ${pictureType(d.w, d.h)}</small></td><td>${d.qualityText}</td>` +
-      `<td>${worksText}${cantText}</td></tr>` +
-      `<tr><td colspan="4">${gridFor(d)}</td></tr>`;
-  });
-  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
+  if (!batchData.length) return;
+  $("batchStatus").textContent = confirmed
+    ? `Checked ${batchData.length} picture${batchData.length === 1 ? "" : "s"}.`
+    : "Tick the box above to confirm the permission, edges and brand checks.";
+  $("batchResults").innerHTML = batchData.map(d => {
+    if (d.error) return `<div class="pic"><b>${esc(d.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
+    const lines = USES.filter(u => d.byUse[u] && d.byUse[u].length)
+      .map(u => `<div><b>${u}:</b> ${d.byUse[u].map(esc).join(", ")}</div>`);
+    const useBlock = lines.length ? lines.join("") : "<div>No spot fits this picture yet.</div>";
+    const exact = d.exact.length ? ` · exact size for ${d.exact.map(esc).join(", ")}` : "";
+    const why = d.cant.length
+      ? `<details><summary>Why not the rest (${d.cant.length})</summary>${d.cant.map(esc).join("<br>")}</details>`
+      : "";
+    const notes = d.qNotes ? ` · ${esc(d.qNotes)}` : "";
+    return `<div class="pic"><b>${esc(d.name)}</b><br>` +
+      `<small>${d.w} x ${d.h} px · ${(d.size / 1048576).toFixed(2)} MB · ${pictureType(d.w, d.h)} · quality ${d.qualityText}${notes}${exact}</small>` +
+      `<div class="uses">${useBlock}</div>${why}</div>`;
+  }).join("");
 }
 
 // ---- Colors and fonts ----
