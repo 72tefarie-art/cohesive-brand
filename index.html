@@ -4,86 +4,59 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cohesive Brand: Can I use this picture?</title>
-<meta name="claude:search" content="A picture checker for social media and website profile spots. Drop in an image or type a width and height, and it says yes, yes after cropping, or no for each spot on X, LinkedIn, Substack, Slack and a personal website, with a short list of questions to tick before publishing.">
+<meta name="claude:search" content="A picture checker for social media and website profile spots. Drop in pictures, or walk one through seven levels, and it says yes, yes after cropping, or no for each spot on X, LinkedIn, Substack, Slack and a personal website, with a short list of questions to confirm before publishing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #111827; line-height: 1.5; background: #FFFFFF; }
-  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
-  h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
-  .card { border: 1px solid #E5E7EB; border-radius: 10px; padding: 1rem 1.25rem; margin: 1rem 0; background: #F6F8FA; }
-  #drop { border: 2px dashed #1D4ED8; border-radius: 10px; padding: 1.75rem; text-align: center; background: #FFFFFF; cursor: pointer; color: #1D4ED8; font-weight: 600; }
-  #drop:hover { background: #EFF6FF; }
-  #preview { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 1rem; display: none; }
-  #facts { color: #4B5563; margin: .5rem 0 0; }
-  .check label { display: block; margin: .45rem 0; }
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; background: #FFFFFF; }
-  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
-  th { color: #4B5563; font-weight: 600; }
-  small { color: #4B5563; }
-  .yes { color: #047857; font-weight: 700; }
-  .crop { color: #B45309; font-weight: 700; }
-  .no { color: #B91C1C; font-weight: 700; }
-  .wait { color: #1D4ED8; font-weight: 700; }
-  #summary { font-weight: 600; }
-  body { background: radial-gradient(circle at top, #245445, #1e3f35 60%, #15302a); color: #f4efe1; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; }
+  body { background: radial-gradient(circle at top, #245445, #1e3f35 60%, #15302a); color: #f4efe1; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
   h1 { font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #ffd23f; text-shadow: 3px 3px 0 #b5179e; line-height: 1.7; }
-  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #f5d76e; line-height: 1.6; }
-  .card { background: #173a31; border: 3px solid #d4af37; border-radius: 0; box-shadow: 6px 6px 0 #000; }
-  #drop { background: #15302a; border: 3px dashed #d4af37; color: #ffd23f; border-radius: 0; font-family: 'VT323', monospace; font-size: 1.6rem; }
-  #drop:hover { background: #1d2547; }
-  table { background: transparent; color: #e6f1ff; }
-  th, td { border-bottom: 2px solid #2a3566; }
-  th { color: #4cc9f0; }
-  small { color: #9fb3d9; }
-  .yes { color: #7CFC8A; } .crop { color: #ffd23f; } .no { color: #ff5d73; } .wait { color: #4cc9f0; }
-  input, select { background: #0b0f1e; color: #e6f1ff; border: 2px solid #4cc9f0; font-family: inherit; font-size: 1.1rem; padding: 2px 4px; }
+  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #f5d76e; line-height: 1.6; scroll-margin-top: 1rem; }
+  section.card { background: #173a31; border: 3px solid #d4af37; box-shadow: 6px 6px 0 #000; padding: 1rem 1.25rem; margin: 1rem 0; }
+  [hidden] { display: none !important; }
   a { color: #ffd23f; }
-  #hud { font-family: 'Press Start 2P', monospace; font-size: .55rem; line-height: 1.8; margin: .5rem 0; }
+  small { color: #9fb3d9; }
+  input, select { background: #0b0f1e; color: #e6f1ff; border: 2px solid #4cc9f0; font-family: inherit; font-size: 1.1rem; padding: 2px 4px; }
+  input[type=file] { border: 0; background: transparent; }
+  table { width: 100%; border-collapse: collapse; font-size: 1.05rem; color: #e6f1ff; }
+  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 2px solid #2a3566; vertical-align: top; }
+  th { color: #4cc9f0; }
+  .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
+  .toolbar { display: flex; gap: .5rem; margin: .5rem 0; }
+  .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; text-decoration: none; font-size: 1.3rem; }
+  .toolbar a:hover { background: #d4af37; color: #0b0f1e; }
+  .pagenav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
+  .pagenav button, .panel button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1rem; margin: .4rem .4rem 0 0; cursor: pointer; }
+  .pagenav button.alt, .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
+  .pagenav button:disabled, .panel button:disabled { opacity: .35; cursor: not-allowed; }
+  .pagenav span { font-size: 1.3rem; color: #f5d76e; }
+  .steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; margin: .75rem 0; font-size: 1.05rem; }
+  .steps span { border: 2px solid #2a3566; padding: .35rem .2rem; text-align: center; background: #0b0f1e; color: #9fb3d9; cursor: pointer; }
+  .steps span.done { border-color: #7CFC8A; color: #7CFC8A; }
+  .steps span.fail { border-color: #ff5d73; color: #ff5d73; }
+  .steps span.now { border-color: #ffd23f; color: #ffd23f; }
+  .panel { min-height: 130px; border: 3px solid #d4af37; padding: .9rem 1rem; background: #15302a; font-size: 1.45rem; line-height: 1.35; }
   .bar { height: 22px; background: #0b0f1e; border: 3px solid #ffd23f; margin-top: .75rem; }
   .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #f72585, #ffd23f, #7CFC8A); transition: width .4s; }
-  .levelup { color: #7CFC8A; animation: blink 1s steps(2, start) infinite; }
-  @keyframes blink { to { visibility: hidden; } }
-  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 1rem; }
-  .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; color: #f5d76e; text-decoration: none; font-size: 1.3rem; }
-  .toolbar a:hover { background: #d4af37; color: #0b0f1e; }
-  h2 { scroll-margin-top: 1rem; }
-  .steps { list-style: none; padding: 0; margin: .75rem 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; font-size: 1.05rem; }
-  .steps li { border: 2px solid #2a3566; padding: .35rem .2rem; text-align: center; background: #0b0f1e; color: #9fb3d9; }
-  .steps li.done { border-color: #7CFC8A; color: #7CFC8A; }
-  .steps li.fail { border-color: #ff5d73; color: #ff5d73; }
-  .steps li.now { border-color: #ffd23f; color: #ffd23f; }
-  .panel { min-height: 130px; border: 3px solid #d4af37; padding: .9rem 1rem; background: #15302a; font-size: 1.45rem; line-height: 1.35; }
-  .panel button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1.1rem; margin: .5rem .5rem 0 0; cursor: pointer; }
-  .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
   #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
-  .panel button:disabled { opacity: .35; cursor: not-allowed; }
   .coach { display: flex; align-items: center; gap: .6rem; margin-top: .75rem; min-height: 2.2rem; }
   .coach .bot { font-size: 2rem; }
   .coach .bubble { border: 2px solid #4cc9f0; background: #0b0f1e; padding: .35rem .75rem; font-size: 1.3rem; animation: pop .25s steps(3, end); }
   @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .pagenav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
-  .pagenav button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1rem; cursor: pointer; }
-  .pagenav button:disabled { opacity: .35; cursor: not-allowed; }
-  .pagenav span { font-size: 1.3rem; color: #f5d76e; }
-  [hidden] { display: none !important; }
   @media (max-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <h1>Cohesive Brand: Can I use this picture?</h1>
-<nav class="toolbar">
-  <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
-</nav>
-<p id="intro">Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
+<nav class="toolbar"><a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a></nav>
+<p id="intro">Drop in a picture to walk it through the seven levels, or drop in many at once. Nothing is uploaded. The check runs in your browser.</p>
 <nav class="pagenav" aria-label="Sections">
   <button id="pgBack">← Previous section</button>
   <span id="pgLabel"></span>
   <button id="pgNext">Next section →</button>
 </nav>
 
-<div class="card" id="play">
+<section class="card">
   <h2>🎮 Level-by-level check</h2>
   <p>Pick a spot, drop in a picture, then click through the seven levels. Each level is one question from the flowchart.</p>
   <p>
@@ -95,70 +68,46 @@
   <div class="bar"><div id="wzBar"></div></div>
   <p id="wzScore"></p>
   <div class="coach" id="coach"></div>
-</div>
+</section>
 
-<div class="card">
-  <h2 id="rules">📖 Rules and guides</h2>
+<section class="card">
+  <h2>📖 Rules and guides</h2>
   <p>
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/BRAND_GUIDE.md">Picture sizes and rules</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/FLOWCHART.md">Decision flowchart</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/CHECKLIST.md">Before-posting checklist</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/README.md">About this repo</a>
   </p>
-</div>
+</section>
 
-<div class="card">
-  <h2 id="picture">📸 Your picture</h2>
-  <div id="drop">Click here or drop a picture (JPG or PNG)</div>
-  <input type="file" id="file" accept="image/jpeg,image/png,image/gif" hidden>
-  <img id="preview" alt="Your picture">
-  <p id="facts">No picture yet.</p>
-</div>
-
-<div class="card">
-  <h2 id="questions">✅ Three questions only you can answer</h2>
-  <p>Tick each one that is true. The answers below update as you tick.</p>
-  <div class="check">
-    <label><input type="checkbox" id="c-rights"> I took this picture, or I have permission to use it.</label>
-    <label><input type="checkbox" id="c-safe"> Faces, words and logos sit in the middle, away from the edges.</label>
-    <label><input type="checkbox" id="c-brand"> It fits my brand and shows nothing private (no unannounced deals, investor details or internal numbers).</label>
-  </div>
-</div>
-
-<div class="card">
-  <h2 id="colors">🎨 Colors and fonts</h2>
-  <p>Drop in a picture to score its colors against my palette. Type the fonts you use below to check them against my fonts.</p>
-  <div id="colors"></div>
-  <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
-  <p id="fontscore"></p>
-</div>
-
-<div class="card">
-  <h2 id="batch">📚 Check many pictures at once</h2>
-  <p>Upload as many pictures, headers or cover images as you like. For each one you get its size, a rough quality score, and every spot it could work for.</p>
+<section class="card">
+  <h2>📚 Check many pictures at once</h2>
+  <p>Upload as many pictures, headers or cover images as you like. For each one you get its size, its type, a rough quality score, and every spot it works for.</p>
   <input type="file" id="batchFiles" multiple accept="image/jpeg,image/png,image/gif">
   <p><label><input type="checkbox" id="batchConfirm"> I've checked permission, edges and brand for these pictures.</label></p>
   <p id="batchStatus"></p>
   <table id="batchResults"></table>
-</div>
+</section>
 
-<div class="card">
-  <h2 id="size">📐 Check a size without a picture</h2>
-  <p>Pick a spot, or leave it on "All spots," and type the width and height in pixels. A dropped picture fills these in for you.</p>
+<section class="card">
+  <h2>🎨 Colors and fonts</h2>
+  <p>Drop in a picture to score its colors against my palette. Type the fonts you use to check them against mine.</p>
+  <p><label>Picture: <input type="file" id="colorFile" accept="image/jpeg,image/png,image/gif"></label></p>
+  <div id="colors"></div>
+  <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
+  <p id="fontscore"></p>
+</section>
+
+<section class="card">
+  <h2>📐 Check a size</h2>
+  <p>Pick a spot, or "All spots," and type the width and height in pixels. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
   <p>
     <label>Spot: <select id="spot"></select></label>
     &nbsp; <label>Width: <input type="number" id="tw" min="1" style="width:6rem"> px</label>
     &nbsp; <label>Height: <input type="number" id="th" min="1" style="width:6rem"> px</label>
   </p>
-</div>
-
-<div class="card">
-  <h2 id="results">🏁 Where can it go?</h2>
-  <p id="summary">Drop in a picture or type a width and height to see the answers.</p>
-  <div class="bar"><div id="power"></div></div>
-  <p id="hud"></p>
-  <table id="results"></table>
-</div>
+  <table id="sizeResults"></table>
+</section>
 
 <script>
 // Plain-language rules. Sizes are in pixels. "ratio" is width divided by height.
@@ -186,50 +135,7 @@ const PLACES = [
 ];
 
 const OK_TYPES = ["image/jpeg", "image/png", "image/gif"];
-let state = null;
 const $ = id => document.getElementById(id);
-
-// Step 1 to 3 of the flowchart: does the spot exist, is the shape right, is it big enough?
-function judge(w, h, p) {
-  if (p.none) {
-    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it.", step: "Step 2: Does the site have this spot? No." };
-  }
-  const r = p.square ? 1 : p.ratio;
-  const rightShape = Math.abs(w / h - r) / r < 0.02;
-  let cw = w, ch = h;
-  if (!rightShape) {
-    if (w / h > r) { ch = h; cw = Math.floor(h * r); }
-    else { cw = w; ch = Math.floor(w / r); }
-  }
-  if (cw < p.minW || ch < p.minH) {
-    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px, and this spot needs at least ${p.minW} x ${p.minH} px. Don't stretch it. Find a bigger version.`, step: "Step 4: Size: too small." };
-  }
-  if (!rightShape) {
-    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px, keeping the important parts in the middle.`, step: "Step 3: Shape: fixable by cropping." };
-  }
-  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).`, step: "Passed every step." };
-}
-
-function load(file) {
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    state = { w: img.naturalWidth, h: img.naturalHeight, size: file.size, type: file.type, name: file.name };
-    $("preview").src = url;
-    $("preview").style.display = "block";
-    $("facts").textContent = `${file.name}: ${state.w} x ${state.h} px, ${(file.size / 1048576).toFixed(2)} MB`;
-    $("tw").value = state.w;
-    $("th").value = state.h;
-    renderColors(img);
-    render();
-  };
-  img.onerror = () => {
-    state = null;
-    $("facts").textContent = "That file could not be opened as a picture. Try a JPG or PNG.";
-  };
-  img.src = url;
-}
 
 // Brand colors and fonts. Keep these in step with tokens/brand-tokens.json.
 const PALETTE = [
@@ -243,64 +149,52 @@ const PALETTE = [
 const BRAND_FONTS = ["Inter", "JetBrains Mono"];
 const MATCH_DISTANCE = 25; // how close a color must be to count as on-palette (0 to about 441)
 
-function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
-function toHex(c) { return "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase(); }
+// Escape text before it goes into the page (file names come from the user's computer).
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
-// Find the six most common colors in a small copy of the picture.
-function extractColors(img) {
-  const S = 64;
-  const c = document.createElement("canvas");
-  c.width = S; c.height = S;
-  const ctx = c.getContext("2d");
-  ctx.drawImage(img, 0, 0, S, S);
-  const data = ctx.getImageData(0, 0, S, S).data;
-  const buckets = new Map();
-  let total = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue; // skip see-through pixels
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const key = (r >> 4) + "," + (g >> 4) + "," + (b >> 4);
-    let bk = buckets.get(key);
-    if (!bk) { bk = { n: 0, r: 0, g: 0, b: 0 }; buckets.set(key, bk); }
-    bk.n++; bk.r += r; bk.g += g; bk.b += b; total++;
-  }
-  return [...buckets.values()].sort((a, b) => b.n - a.n).slice(0, 6).map(bk => {
-    const col = [bk.r / bk.n, bk.g / bk.n, bk.b / bk.n];
-    let best = null, bd = Infinity;
-    for (const p of PALETTE) {
-      const d = dist(col, hexToRgb(p.hex));
-      if (d < bd) { bd = d; best = p; }
-    }
-    return { hex: toHex(col), share: bk.n / total, near: best, match: bd <= MATCH_DISTANCE };
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+    img.src = url;
   });
 }
 
-function renderColors(img) {
-  const cols = extractColors(img);
-  const score = Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
-  const rows = cols.map(c => {
-    const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #E5E7EB;background:${c.hex}"></span> ${c.hex}`;
-    const note = c.match
-      ? `Matches ${c.near.name} (${c.near.hex})`
-      : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
-    return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
-  }).join("");
-  $("colors").innerHTML = `<p><strong>Color score: ${score}/100</strong></p><table>${rows}</table>`;
+// Step 2 to 4 of the flowchart: does the spot exist, is the shape right, is it big enough?
+// Returns ans: "yes" | "crop" | "no", plus a plain reason and the step that stopped it.
+function judge(w, h, p) {
+  if (p.none) {
+    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it.", step: "Step 2: Does the site have this spot? No." };
+  }
+  const r = p.square ? 1 : p.ratio;
+  const rightShape = Math.abs(w / h - r) / r < 0.02;
+  let cw = w, ch = h;
+  if (!rightShape) {
+    if (w / h > r) { ch = h; cw = Math.floor(h * r); }
+    else { cw = w; ch = Math.floor(w / r); }
+  }
+  if (cw < p.minW || ch < p.minH) {
+    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px. This spot needs at least ${p.minW} x ${p.minH} px. Find a bigger one.`, step: "Step 4: Size: too small." };
+  }
+  if (!rightShape) {
+    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px.`, step: "Step 3: Shape: fixable by cropping." };
+  }
+  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).`, step: "Passed every step." };
 }
 
-function checkFonts() {
-  const list = $("fonts").value.split(",").map(s => s.trim()).filter(Boolean);
-  if (!list.length) { $("fontscore").textContent = ""; return; }
-  const ok = list.filter(f => BRAND_FONTS.some(b => b.toLowerCase() === f.toLowerCase()));
-  const bad = list.filter(f => !ok.includes(f));
-  const score = Math.round(ok.length / list.length * 100);
-  $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
-}
-
-// Escape text before it goes into the page (file names come from the user's computer).
-function esc(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Plain-English picture type, from its shape (width divided by height)
+function pictureType(w, h) {
+  const r = w / h;
+  if (Math.abs(r - 1) < 0.05) return "Square (good for profile pictures)";
+  if (r >= 2.5) return "Very wide (banner)";
+  if (r >= 1.5) return "Wide (banner or link card)";
+  if (r >= 1.2) return "Slightly wide (post or link card)";
+  if (r <= 0.8) return "Tall (portrait)";
+  return "Near-square (landscape photo)";
 }
 
 // Rough picture quality, 0 to 100. Three parts, each scaled 0 to 1:
@@ -340,85 +234,15 @@ function qualityScore(img) {
   return { score: Math.round(100 * (0.4 * res + 0.4 * sharp + 0.2 * cont)), notes };
 }
 
-function loadImage(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => resolve({ img, url });
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
-    img.src = url;
-  });
-}
-
-// Plain-English picture type, from its shape (width divided by height)
-function pictureType(w, h) {
-  const r = w / h;
-  if (Math.abs(r - 1) < 0.05) return "Square (good for profile pictures)";
-  if (r >= 2.5) return "Very wide (banner)";
-  if (r >= 1.5) return "Wide (banner or link card)";
-  if (r >= 1.2) return "Slightly wide (post or link card)";
-  if (r <= 0.8) return "Tall (portrait)";
-  return "Near-square (landscape photo)";
-}
-
-async function batchCheck(files) {
-  const list = Array.from(files);
-  if (!list.length) return;
-  batchData = [];
-  for (let k = 0; k < list.length; k++) {
-    const f = list[k];
-    $("batchStatus").textContent = `Checking ${k + 1} of ${list.length}...`;
-    let loaded;
-    try { loaded = await loadImage(f); }
-    catch (e) {
-      batchData.push({ name: f.name, error: true });
-      continue;
-    }
-    const { img, url } = loaded;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const q = qualityScore(img);
-    const all = PLACES.map(p => ({ p, j: judge(w, h, p) }));
-    const fits = all
-      .filter(x => x.j.ans === "yes" || x.j.ans === "crop")
-      .map(x => `${x.p.site} ${x.p.spot}${x.j.ans === "crop" ? " (after cropping)" : ""}`);
-    const cant = all
-      .filter(x => x.j.ans === "no")
-      .map(x => `${x.p.site} ${x.p.spot}: ${x.j.step || x.j.why}`);
-    const exact = PLACES
-      .filter(p => !p.none && p.minW === w && p.minH === h)
-      .map(p => `${p.site} ${p.spot}`);
-    const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
-    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact });
-    URL.revokeObjectURL(url);
-  }
-  $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
-  renderBatch();
-}
-
-// Builds the batch table from the checked pictures. Dimensions decide the spots;
-// one "I've checked" box decides whether those spots are final.
-let batchData = [];
-function renderBatch() {
-  const confirmed = $("batchConfirm").checked;
-  const rows = batchData.map(d => {
-    if (d.error) return `<tr><td>${esc(d.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`;
-    const sizeNote = d.exact.length
-      ? `<br><small>Exact standard size for: ${d.exact.map(esc).join(", ")}</small>`
-      : `<br><small>Not an exact standard size from my list</small>`;
-    const suffix = confirmed ? "" : " <small>(needs your check below)</small>";
-    const worksText = d.fits.length
-      ? d.fits.map(s => s + suffix).join("<br>")
-      : "No spots yet. Try a bigger or differently shaped picture.";
-    const cantText = d.cant.length ? `<br><br><b>Can't be used on:</b><br>${d.cant.map(esc).join("<br>")}` : "";
-    return `<tr><td>${esc(d.name)}<br><small>${(d.size / 1048576).toFixed(2)} MB</small></td>` +
-      `<td>${d.w} x ${d.h} px${sizeNote}<br><small>Type: ${pictureType(d.w, d.h)}</small></td><td>${d.qualityText}</td>` +
-      `<td>${worksText}${cantText}</td></tr>`;
-  });
-  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
-}
-
 // ---- Level-by-level check (follows the flowchart, one level at a time) ----
 const WZ_NAMES = ["Permission", "Spot", "Shape", "Size", "File", "Edges", "Brand"];
+const WZ_QUESTIONS = [
+  "Did you take it, or do you have permission to use it?",
+  "", "", "", "",
+  "Faces, words and logos clear of the edges?",
+  "Fits your brand, and nothing private showing?"
+];
+const BOTS = ["Permission Bot", "Spot Bot", "Shape Bot", "Size Bot", "File Bot", "Edge Bot", "Brand Bot"];
 let wzPic = null;     // { w, h, size, type, name } for the dropped picture
 let wzView = 0;       // the one level on screen
 let wzLast = 0;       // furthest level the flow has reached
@@ -427,15 +251,9 @@ const wzClicks = {};  // level index -> "yes" or "no" for the levels you answer
 function wzEval(i, p, pic) {
   if (i === 0 || i === 5 || i === 6) {
     const ans = wzClicks[i];
-    const q = [
-      "Did you take it, or do you have permission to use it?",
-      "", "", "", "",
-      "Faces, words and logos clear of the edges?",
-      "Fits your brand, and nothing private showing?"
-    ][i];
     if (ans === "yes") return { status: "pass", msg: "Confirmed." };
     if (ans === "no") return { status: "fail", msg: "You need permission first." };
-    return { status: "ask", msg: q };
+    return { status: "ask", msg: WZ_QUESTIONS[i] };
   }
   if (i === 1) {
     return p.none
@@ -463,13 +281,15 @@ function wzEval(i, p, pic) {
 function wzRender() {
   const p = PLACES[+$("wzSpot").value];
   if (!wzPic) {
-    $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => `<li>${i + 1}. ${n}</li>`).join("");
+    $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => `<span data-go="${i}">${i + 1}. ${n}</span>`).join("");
     $("wzPanel").textContent = "Drop a picture above to start.";
     $("wzBar").style.width = "0%";
     $("wzScore").textContent = "";
     $("coach").innerHTML = '<span class="bot">🤖</span><span class="bubble"><b>Intake Bot:</b> Drop a picture to start.</span>';
     return;
   }
+
+  // Walk the levels in order until one fails or needs an answer
   const res = [];
   let stop = null;
   for (let i = 0; i < WZ_NAMES.length; i++) {
@@ -478,65 +298,50 @@ function wzRender() {
     if (s.status === "fail" || s.status === "ask") { stop = i; break; }
   }
   wzLast = stop !== null ? stop : WZ_NAMES.length - 1;
+
   $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => {
     const s = res[i];
     const cls = !s ? "" : (s.status === "pass" || s.status === "crop") ? "done" : s.status === "fail" ? "fail" : "now";
-    return `<li class="${cls}" data-go="${i}">${i + 1}. ${n}</li>`;
+    return `<span class="${cls}" data-go="${i}">${i + 1}. ${n}</span>`;
   }).join("");
 
-  const panel = $("wzPanel");
-  const canNext = !!res[wzView] && (res[wzView].status === "pass" || res[wzView].status === "crop");
-  const nav = `<p class="nav"><button class="alt" data-nav="back"${wzView > 0 ? "" : " disabled"}>← Back</button> ` +
-    `<button class="alt" data-nav="next"${canNext && wzView < WZ_NAMES.length - 1 ? "" : " disabled"}>Next →</button> ` +
+  const view = wzView, s = res[view];
+  const canNext = !!s && (s.status === "pass" || s.status === "crop");
+  const nav = `<p><button class="alt" data-nav="back"${view > 0 ? "" : " disabled"}>← Back</button> ` +
+    `<button class="alt" data-nav="next"${canNext && view < WZ_NAMES.length - 1 ? "" : " disabled"}>Next →</button> ` +
     `<button class="alt" data-nav="reset">Start over</button></p>`;
   const verdict = stop !== null ? "" :
-    (res.some(s => s.status === "crop")
-      ? "<p><b>YES, after cropping.</b></p>"
-      : "<p><b>YES: use it in this spot.</b></p>");
-  if (wzView !== null) {
-    const i = wzView, s = res[i];
-    if (!s) {
-      panel.innerHTML = `<p>Level ${i + 1} (${WZ_NAMES[i]}) isn't reached yet. Answer the earlier levels first.</p>` + nav;
-    } else if (s.status === "ask") {
-      panel.innerHTML = `<p>Level ${i + 1}: ${s.msg}</p>` +
-        `<button data-step="${i}" data-ans="yes">Yes</button><button class="alt" data-step="${i}" data-ans="no">No</button>` + nav;
-    } else {
-      const word = s.status === "fail" ? "stopped here" : s.status === "crop" ? "passes after cropping" : "passed";
-      panel.innerHTML = `<p><b>Level ${i + 1} (${WZ_NAMES[i]}): ${word}.</b></p><p>${s.msg}</p>` +
-        (i === WZ_NAMES.length - 1 ? verdict : "") + nav;
-    }
-  } else if (stop !== null && res[stop].status === "ask") {
-    panel.innerHTML = `<p>Level ${stop + 1}: ${res[stop].msg}</p>` +
-      `<button data-step="${stop}" data-ans="yes">Yes</button>` +
-      `<button class="alt" data-step="${stop}" data-ans="no">No</button>`;
-  } else if (stop !== null) {
-    panel.innerHTML = `<p><b>Stopped at level ${stop + 1} (${WZ_NAMES[stop]}).</b></p><p>${res[stop].msg}</p>` +
-      `<p>Fix this, or try another spot.</p>`;
-  } else if (res.some(s => s.status === "crop")) {
-    panel.innerHTML = `<p><b>YES, after cropping.</b></p><p>${res.filter(s => s.status === "crop").map(s => s.msg).join(" ")}</p>`;
+    (res.some(x => x.status === "crop") ? "<p><b>YES, after cropping.</b></p>" : "<p><b>YES: use it in this spot.</b></p>");
+
+  const panel = $("wzPanel");
+  if (!s) {
+    panel.innerHTML = `<p>Level ${view + 1} (${WZ_NAMES[view]}) isn't reached yet. Answer the earlier levels first.</p>` + nav;
+  } else if (s.status === "ask") {
+    panel.innerHTML = `<p>Level ${view + 1}: ${s.msg}</p>` +
+      `<button data-step="${view}" data-ans="yes">Yes</button><button class="alt" data-step="${view}" data-ans="no">No</button>` + nav;
   } else {
-    panel.innerHTML = `<p><b>YES: use it in this spot.</b></p>`;
+    const word = s.status === "fail" ? "stopped here" : s.status === "crop" ? "passes after cropping" : "passed";
+    panel.innerHTML = `<p><b>Level ${view + 1} (${WZ_NAMES[view]}): ${word}.</b></p><p>${s.msg}</p>` +
+      (view === WZ_NAMES.length - 1 ? verdict : "") + nav;
   }
 
-  if (wzView === null) panel.innerHTML += nav;
-
-  const points = res.filter(s => s.status === "pass" || s.status === "crop").length;
+  const points = res.filter(x => x.status === "pass" || x.status === "crop").length;
   const score = Math.round(points / WZ_NAMES.length * 100);
-  // Little helper bots speak only when a step stops the picture or the whole check passes
-  const BOTS = ["Permission Bot", "Spot Bot", "Shape Bot", "Size Bot", "File Bot", "Edge Bot", "Brand Bot"];
+  $("wzScore").textContent = `Score for ${p.site} ${p.spot}: ${score}/100 (${points} of ${WZ_NAMES.length} levels passed).`;
+
+  // Helper bots speak only when a level stops the picture or the whole check passes
   let line = "", bot = "";
   if (stop !== null && res[stop].status === "fail") {
     bot = BOTS[stop]; line = res[stop].msg;
-  } else if (stop === null && res.some(s => s.status === "crop")) {
+  } else if (stop === null && res.some(x => x.status === "crop")) {
     bot = "Shape Bot"; line = "Almost there. Crop it, and it's good.";
   } else if (stop === null) {
     bot = "Checklist Bot"; line = "All clear. This spot works.";
   }
   $("coach").innerHTML = line
-    ? `<span class="bot">🤖</span><span class="bubble"><b>${bot}:</b> ${line}</span>`
+    ? `<span class="bot">🤖</span><span class="bubble"><b>${bot}:</b> ${esc(line)}</span>`
     : "";
   $("wzBar").style.width = score + "%";
-  $("wzScore").textContent = `Score for ${p.site} ${p.spot}: ${score}/100 (${points} of ${WZ_NAMES.length} levels passed).`;
 }
 
 async function wzOnFile(e) {
@@ -557,19 +362,19 @@ async function wzOnFile(e) {
 }
 
 function wzInit() {
-  $("wzSpot").innerHTML = PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
-  $("wzSpot").addEventListener("change", wzRender);
   $("wzFile").addEventListener("change", wzOnFile);
+  $("wzSpot").addEventListener("change", wzRender);
   $("wzPanel").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.step !== undefined) {
-      wzClicks[+b.dataset.step] = b.dataset.ans;
-      wzView = b.dataset.ans === "yes" ? Math.min(WZ_NAMES.length - 1, +b.dataset.step + 1) : +b.dataset.step;
+      const step = +b.dataset.step;
+      wzClicks[step] = b.dataset.ans;
+      wzView = b.dataset.ans === "yes" ? Math.min(WZ_NAMES.length - 1, step + 1) : step;
     } else if (b.dataset.nav === "back") {
-      wzView = Math.max(0, (wzView ?? wzLast) - 1);
+      wzView = Math.max(0, wzView - 1);
     } else if (b.dataset.nav === "next") {
-      wzView = Math.min(WZ_NAMES.length - 1, (wzView ?? wzLast) + 1);
+      wzView = Math.min(WZ_NAMES.length - 1, wzView + 1);
     } else if (b.dataset.nav === "reset") {
       wzPic = null;
       wzView = 0;
@@ -580,101 +385,144 @@ function wzInit() {
     wzRender();
   });
   $("wzSteps").addEventListener("click", e => {
-    const li = e.target.closest("li[data-go]");
-    if (!li) return;
-    wzView = +li.dataset.go;
+    const el = e.target.closest("[data-go]");
+    if (!el) return;
+    wzView = +el.dataset.go;
     wzRender();
   });
   wzRender();
 }
 
-function currentDims() {
-  if (state) return { w: state.w, h: state.h };
-  const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
-  return (w > 0 && h > 0) ? { w, h } : null;
-}
-
-function render() {
-  const d = currentDims();
-  if (!d) {
-    $("results").innerHTML = "";
-    $("power").style.width = "0%";
-    $("hud").textContent = "";
-    $("summary").textContent = "Drop in a picture or type a width and height to see the answers.";
-    return;
+// ---- Batch check: dimensions decide the spots; one box confirms the human parts ----
+let batchData = [];
+async function batchCheck(files) {
+  const list = Array.from(files);
+  if (!list.length) return;
+  batchData = [];
+  for (let k = 0; k < list.length; k++) {
+    const f = list[k];
+    $("batchStatus").textContent = `Checking ${k + 1} of ${list.length}...`;
+    let loaded;
+    try { loaded = await loadImage(f); }
+    catch (err) { batchData.push({ name: f.name, error: true }); continue; }
+    const { img, url } = loaded;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const q = qualityScore(img);
+    const all = PLACES.map(p => ({ p, j: judge(w, h, p) }));
+    const fits = all
+      .filter(x => x.j.ans === "yes" || x.j.ans === "crop")
+      .map(x => `${x.p.site} ${x.p.spot}${x.j.ans === "crop" ? " (after cropping)" : ""}`);
+    const cant = all
+      .filter(x => x.j.ans === "no")
+      .map(x => `${x.p.site} ${x.p.spot}: ${x.j.step || x.j.why}`);
+    const exact = PLACES
+      .filter(p => !p.none && p.minW === w && p.minH === h)
+      .map(p => `${p.site} ${p.spot}`);
+    const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
+    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact });
+    URL.revokeObjectURL(url);
   }
-  const fileTypeOk = !state || OK_TYPES.includes(state.type);
-  const ticked = ["c-rights", "c-safe", "c-brand"].every(id => $(id).checked);
-  const pick = $("spot").value;
-  let yes = 0, crop = 0, no = 0, waiting = 0;
-
-  const rows = PLACES.filter((p, i) => pick === "all" || String(i) === pick).map(p => {
-    let j = judge(d.w, d.h, p);
-    let { ans, text, why, step } = j;
-    if (ans !== "no") {
-      if (state && !fileTypeOk) {
-        ans = "no"; text = "NO";
-        why = "Save it as a JPG or PNG first. This file type isn't accepted.";
-        step = "Step 5: File type: save as JPG or PNG.";
-      } else if (state && p.maxMB && state.size > p.maxMB * 1048576) {
-        ans = "no"; text = "NO";
-        why = `The file is over ${p.maxMB} MB. Make it smaller.`;
-        step = "Step 5: File size: over the limit.";
-      } else if (!ticked) {
-        ans = "wait"; text = "WAITING";
-        why = "Shape and size are fine. Tick the three questions above to finish.";
-        const todo = [["c-rights", "Step 1: Permission"], ["c-safe", "Step 6: Edges and safe zone"], ["c-brand", "Step 7: Brand and privacy"]]
-          .filter(([id]) => !$(id).checked).map(([, label]) => label);
-        step = "Waiting on your tick: " + todo.join("; ") + ".";
-      }
-    }
-    if (ans === "yes") yes++;
-    else if (ans === "crop") crop++;
-    else if (ans === "no") no++;
-    else waiting++;
-    const note = p.note ? ` (${p.note})` : "";
-    const need = p.none ? "" : `<br><small>${p.shapeText}, at least ${p.minW} x ${p.minH} px${note}</small>`;
-    return `<tr><td>${p.site}</td><td>${p.spot}${need}</td><td class="${ans}">${text}</td><td>${step}</td><td>${why}</td></tr>`;
-  });
-
-  $("results").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Can I use it?</th><th>Which step</th><th>Why, in plain words</th></tr>` + rows.join("");
-
-  let summary = `Yes: ${yes}. Yes after cropping: ${crop}. No: ${no}.`;
-  if (waiting) summary += " Tick the three questions to finish the check.";
-  $("summary").textContent = summary;
-  const total = yes + crop + no + waiting;
-  const power = total ? Math.round((yes * 100 + crop * 60) / total) : 0;
-  $("power").style.width = power + "%";
-  $("hud").innerHTML = power === 100
-    ? '<span class="levelup">LEVEL UP! EVERY SPOT IS READY.</span>'
-    : `🧑🏾‍🏫 COACH SAYS: BRAND POWER ${power}%  |  ${yes} READY  |  ${crop} NEED A CROP  |  ${no} BLOCKED`;
+  $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
+  renderBatch();
 }
 
-$("drop").onclick = () => $("file").click();
-$("file").onchange = e => load(e.target.files[0]);
-$("drop").addEventListener("dragover", e => e.preventDefault());
-$("drop").addEventListener("drop", e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
-["c-rights", "c-safe", "c-brand"].forEach(id => $(id).addEventListener("change", render));
-["tw", "th"].forEach(id => $(id).addEventListener("input", () => { state = null; $("preview").style.display = "none"; $("facts").textContent = "Typed size in use. No picture yet."; $("colors").innerHTML = ""; render(); }));
-$("fonts").addEventListener("input", checkFonts);
-$("spot").addEventListener("change", render);
+function renderBatch() {
+  const confirmed = $("batchConfirm").checked;
+  const rows = batchData.map(d => {
+    if (d.error) return `<tr><td>${esc(d.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`;
+    const sizeNote = d.exact.length
+      ? `<br><small>Exact standard size for: ${d.exact.map(esc).join(", ")}</small>`
+      : `<br><small>Not an exact standard size from my list</small>`;
+    const suffix = confirmed ? "" : " <small>(needs your check below)</small>";
+    const worksText = d.fits.length
+      ? d.fits.map(s => esc(s) + suffix).join("<br>")
+      : "No spots yet. Try a bigger or differently shaped picture.";
+    const cantText = d.cant.length ? `<br><br><b>Can't be used on:</b><br>${d.cant.map(esc).join("<br>")}` : "";
+    return `<tr><td>${esc(d.name)}<br><small>${(d.size / 1048576).toFixed(2)} MB</small></td>` +
+      `<td>${d.w} x ${d.h} px${sizeNote}<br><small>Type: ${pictureType(d.w, d.h)}</small></td><td>${d.qualityText}</td>` +
+      `<td>${worksText}${cantText}</td></tr>`;
+  });
+  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
+}
 
-// Fill the spot picker from the PLACES list
-$("spot").innerHTML = `<option value="all">All spots</option>` +
-  PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
-$("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
-wzInit();
-$("batchConfirm").addEventListener("change", renderBatch);
-render();
+// ---- Colors and fonts ----
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function toHex(c) { return "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase(); }
+
+// Find the six most common colors in a small copy of the picture.
+function extractColors(img) {
+  const S = 64;
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, S, S);
+  const data = ctx.getImageData(0, 0, S, S).data;
+  const buckets = new Map();
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue; // skip see-through pixels
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const key = (r >> 4) + "," + (g >> 4) + "," + (b >> 4);
+    let bk = buckets.get(key);
+    if (!bk) { bk = { n: 0, r: 0, g: 0, b: 0 }; buckets.set(key, bk); }
+    bk.n++; bk.r += r; bk.g += g; bk.b += b; total++;
+  }
+  return [...buckets.values()].sort((a, b) => b.n - a.n).slice(0, 6).map(bk => {
+    const col = [bk.r / bk.n, bk.g / bk.n, bk.b / bk.n];
+    let best = null, bd = Infinity;
+    for (const p of PALETTE) {
+      const d = dist(col, hexToRgb(p.hex));
+      if (d < bd) { bd = d; best = p; }
+    }
+    return { hex: toHex(col), share: bk.n / total, near: best, match: bd <= MATCH_DISTANCE };
+  });
+}
+
+function renderColors(img) {
+  const cols = extractColors(img);
+  const score = Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
+  const rows = cols.map(c => {
+    const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #2a3566;background:${c.hex}"></span> ${c.hex}`;
+    const note = c.match
+      ? `Matches ${c.near.name} (${c.near.hex})`
+      : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
+    return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
+  }).join("");
+  $("colors").innerHTML = `<p><strong>Color score: ${score}/100</strong></p><table>${rows}</table>`;
+}
+
+function checkFonts() {
+  const list = $("fonts").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (!list.length) { $("fontscore").textContent = ""; return; }
+  const ok = list.filter(f => BRAND_FONTS.some(b => b.toLowerCase() === f.toLowerCase()));
+  const bad = list.filter(f => !ok.includes(f));
+  const score = Math.round(ok.length / list.length * 100);
+  $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
+}
+
+// ---- Size check (typed width and height) ----
+function renderSize() {
+  const spot = $("spot").value;
+  const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
+  if (!(w > 0 && h > 0)) { $("sizeResults").innerHTML = ""; return; }
+  const rows = PLACES
+    .filter((p, i) => spot === "all" || String(i) === spot)
+    .map(p => {
+      const j = judge(w, h, p);
+      return `<tr><td>${p.site}</td><td>${p.spot}</td><td class="${j.ans}">${j.text}</td><td>${j.why}</td></tr>`;
+    });
+  $("sizeResults").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Size check</th><th>Why</th></tr>` + rows.join("");
+}
 
 // ---- Section by section: one card on screen at a time ----
-const PAGE_CARDS = Array.from(document.querySelectorAll("body > .card"));
+const PAGE_CARDS = Array.from(document.querySelectorAll("section.card"));
 let pageStep = 0;
 function showPage(i) {
   pageStep = Math.max(0, Math.min(PAGE_CARDS.length - 1, i));
   PAGE_CARDS.forEach((c, k) => { c.hidden = k !== pageStep; });
-  $("pgLabel").textContent = `Section ${pageStep + 1} of ${PAGE_CARDS.length}: ${PAGE_CARDS[pageStep].querySelector("h2").textContent}`;
   const title = k => PAGE_CARDS[k].querySelector("h2").textContent.trim();
+  $("pgLabel").textContent = `Section ${pageStep + 1} of ${PAGE_CARDS.length}: ${title(pageStep)}`;
   $("pgBack").textContent = pageStep > 0 ? `← Back to: ${title(pageStep - 1)}` : "← Back";
   $("pgNext").textContent = pageStep < PAGE_CARDS.length - 1 ? `Next: ${title(pageStep + 1)} →` : "Next →";
   $("intro").hidden = pageStep !== 0;
@@ -682,15 +530,38 @@ function showPage(i) {
   $("pgNext").disabled = pageStep === PAGE_CARDS.length - 1;
   window.scrollTo(0, 0);
 }
-$("pgBack").addEventListener("click", () => showPage(pageStep - 1));
-$("pgNext").addEventListener("click", () => showPage(pageStep + 1));
-// Toolbar links jump to the section that holds their target
-window.addEventListener("hashchange", () => {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const idx = PAGE_CARDS.findIndex(c => c.querySelector("#" + CSS.escape(id)));
-  if (idx >= 0) showPage(idx);
-});
-showPage(0);
+
+function init() {
+  const spotOptions = PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
+  $("wzSpot").innerHTML = spotOptions;
+  $("spot").innerHTML = `<option value="all">All spots</option>` + spotOptions;
+
+  wzInit();
+  $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
+  $("batchConfirm").addEventListener("change", renderBatch);
+  $("colorFile").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const { img, url } = await loadImage(f);
+      renderColors(img);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      $("colors").textContent = "That file could not be opened as a picture.";
+    }
+  });
+  $("fonts").addEventListener("input", checkFonts);
+  $("tw").addEventListener("input", renderSize);
+  $("th").addEventListener("input", renderSize);
+  $("spot").addEventListener("change", renderSize);
+  $("pgBack").addEventListener("click", () => showPage(pageStep - 1));
+  $("pgNext").addEventListener("click", () => showPage(pageStep + 1));
+
+  showPage(0);
+  renderBatch();
+  renderSize();
+}
+init();
 </script>
 </body>
 </html>
