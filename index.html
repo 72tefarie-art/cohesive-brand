@@ -137,6 +137,7 @@
   <h2 id="batch">📚 Check many pictures at once</h2>
   <p>Upload as many pictures, headers or cover images as you like. For each one you get its size, a rough quality score, and every spot it could work for.</p>
   <input type="file" id="batchFiles" multiple accept="image/jpeg,image/png,image/gif">
+  <p><label><input type="checkbox" id="batchConfirm"> I've checked permission, edges and brand for these pictures.</label></p>
   <p id="batchStatus"></p>
   <table id="batchResults"></table>
 </div>
@@ -363,14 +364,14 @@ function pictureType(w, h) {
 async function batchCheck(files) {
   const list = Array.from(files);
   if (!list.length) return;
-  const rows = [];
+  batchData = [];
   for (let k = 0; k < list.length; k++) {
     const f = list[k];
     $("batchStatus").textContent = `Checking ${k + 1} of ${list.length}...`;
     let loaded;
     try { loaded = await loadImage(f); }
     catch (e) {
-      rows.push(`<tr><td>${esc(f.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`);
+      batchData.push({ name: f.name, error: true });
       continue;
     }
     const { img, url } = loaded;
@@ -387,17 +388,32 @@ async function batchCheck(files) {
       .filter(p => !p.none && p.minW === w && p.minH === h)
       .map(p => `${p.site} ${p.spot}`);
     const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
-    const sizeNote = exact.length
-      ? `<br><small>Exact standard size for: ${exact.map(esc).join(", ")}</small>`
-      : `<br><small>Not an exact standard size from my list</small>`;
-    const worksText = fits.length ? fits.join("<br>") : "No spots yet. Try a bigger or differently shaped picture.";
-    const cantText = cant.length ? `<br><br><b>Can't be used on:</b><br>${cant.join("<br>")}` : "";
-    rows.push(`<tr><td>${esc(f.name)}<br><small>${(f.size / 1048576).toFixed(2)} MB</small></td>` +
-      `<td>${w} x ${h} px${sizeNote}<br><small>Type: ${pictureType(w, h)}</small></td><td>${qualityText}</td>` +
-      `<td>${worksText}${cantText}</td></tr>`);
+    batchData.push({ name: f.name, size: f.size, w, h, qualityText, fits, cant, exact });
     URL.revokeObjectURL(url);
   }
   $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
+  renderBatch();
+}
+
+// Builds the batch table from the checked pictures. Dimensions decide the spots;
+// one "I've checked" box decides whether those spots are final.
+let batchData = [];
+function renderBatch() {
+  const confirmed = $("batchConfirm").checked;
+  const rows = batchData.map(d => {
+    if (d.error) return `<tr><td>${esc(d.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`;
+    const sizeNote = d.exact.length
+      ? `<br><small>Exact standard size for: ${d.exact.map(esc).join(", ")}</small>`
+      : `<br><small>Not an exact standard size from my list</small>`;
+    const suffix = confirmed ? "" : " <small>(needs your check below)</small>";
+    const worksText = d.fits.length
+      ? d.fits.map(s => s + suffix).join("<br>")
+      : "No spots yet. Try a bigger or differently shaped picture.";
+    const cantText = d.cant.length ? `<br><br><b>Can't be used on:</b><br>${d.cant.map(esc).join("<br>")}` : "";
+    return `<tr><td>${esc(d.name)}<br><small>${(d.size / 1048576).toFixed(2)} MB</small></td>` +
+      `<td>${d.w} x ${d.h} px${sizeNote}<br><small>Type: ${pictureType(d.w, d.h)}</small></td><td>${d.qualityText}</td>` +
+      `<td>${worksText}${cantText}</td></tr>`;
+  });
   $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for / can't be used on</th></tr>` + rows.join("");
 }
 
@@ -648,6 +664,7 @@ $("spot").innerHTML = `<option value="all">All spots</option>` +
   PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
 $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
 wzInit();
+$("batchConfirm").addEventListener("change", renderBatch);
 render();
 
 // ---- Section by section: one card on screen at a time ----
