@@ -114,7 +114,7 @@ const $ = id => document.getElementById(id);
 // Step 1 to 3 of the flowchart: does the spot exist, is the shape right, is it big enough?
 function judge(w, h, p) {
   if (p.none) {
-    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it." };
+    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it.", step: "Step 2: Does the site have this spot? No." };
   }
   const r = p.square ? 1 : p.ratio;
   const rightShape = Math.abs(w / h - r) / r < 0.02;
@@ -124,12 +124,12 @@ function judge(w, h, p) {
     else { cw = w; ch = Math.floor(w / r); }
   }
   if (cw < p.minW || ch < p.minH) {
-    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px, and this spot needs at least ${p.minW} x ${p.minH} px. Don't stretch it. Find a bigger version.` };
+    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px, and this spot needs at least ${p.minW} x ${p.minH} px. Don't stretch it. Find a bigger version.`, step: "Step 4: Size: too small." };
   }
   if (!rightShape) {
-    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px, keeping the important parts in the middle.` };
+    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px, keeping the important parts in the middle.`, step: "Step 3: Shape: fixable by cropping." };
   }
-  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).` };
+  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).`, step: "Passed every step." };
 }
 
 function load(file) {
@@ -240,17 +240,22 @@ function render() {
 
   const rows = PLACES.filter((p, i) => pick === "all" || String(i) === pick).map(p => {
     let j = judge(d.w, d.h, p);
-    let { ans, text, why } = j;
+    let { ans, text, why, step } = j;
     if (ans !== "no") {
       if (state && !fileTypeOk) {
         ans = "no"; text = "NO";
         why = "Save it as a JPG or PNG first. This file type isn't accepted.";
+        step = "Step 5: File type: save as JPG or PNG.";
       } else if (state && p.maxMB && state.size > p.maxMB * 1048576) {
         ans = "no"; text = "NO";
         why = `The file is over ${p.maxMB} MB. Make it smaller.`;
+        step = "Step 5: File size: over the limit.";
       } else if (!ticked) {
         ans = "wait"; text = "WAITING";
         why = "Shape and size are fine. Tick the three questions above to finish.";
+        const todo = [["c-rights", "Step 1: Permission"], ["c-safe", "Step 6: Edges and safe zone"], ["c-brand", "Step 7: Brand and privacy"]]
+          .filter(([id]) => !$(id).checked).map(([, label]) => label);
+        step = "Waiting on your tick: " + todo.join("; ") + ".";
       }
     }
     if (ans === "yes") yes++;
@@ -259,10 +264,10 @@ function render() {
     else waiting++;
     const note = p.note ? ` (${p.note})` : "";
     const need = p.none ? "" : `<br><small>${p.shapeText}, at least ${p.minW} x ${p.minH} px${note}</small>`;
-    return `<tr><td>${p.site}</td><td>${p.spot}${need}</td><td class="${ans}">${text}</td><td>${why}</td></tr>`;
+    return `<tr><td>${p.site}</td><td>${p.spot}${need}</td><td class="${ans}">${text}</td><td>${step}</td><td>${why}</td></tr>`;
   });
 
-  $("results").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Can I use it?</th><th>Why, in plain words</th></tr>` + rows.join("");
+  $("results").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Can I use it?</th><th>Which step</th><th>Why, in plain words</th></tr>` + rows.join("");
 
   let summary = `Yes: ${yes}. Yes after cropping: ${crop}. No: ${no}.`;
   if (waiting) summary += " Tick the three questions to finish the check.";
