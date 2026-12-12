@@ -349,6 +349,17 @@ function loadImage(file) {
   });
 }
 
+// Plain-English picture type, from its shape (width divided by height)
+function pictureType(w, h) {
+  const r = w / h;
+  if (Math.abs(r - 1) < 0.05) return "Square (good for profile pictures)";
+  if (r >= 2.5) return "Very wide (banner)";
+  if (r >= 1.5) return "Wide (banner or link card)";
+  if (r >= 1.2) return "Slightly wide (post or link card)";
+  if (r <= 0.8) return "Tall (portrait)";
+  return "Near-square (landscape photo)";
+}
+
 async function batchCheck(files) {
   const list = Array.from(files);
   if (!list.length) return;
@@ -382,7 +393,7 @@ async function batchCheck(files) {
     const worksText = fits.length ? fits.join("<br>") : "No spots yet. Try a bigger or differently shaped picture.";
     const cantText = cant.length ? `<br><br><b>Can't be used on:</b><br>${cant.join("<br>")}` : "";
     rows.push(`<tr><td>${esc(f.name)}<br><small>${(f.size / 1048576).toFixed(2)} MB</small></td>` +
-      `<td>${w} x ${h} px${sizeNote}</td><td>${qualityText}</td>` +
+      `<td>${w} x ${h} px${sizeNote}<br><small>Type: ${pictureType(w, h)}</small></td><td>${qualityText}</td>` +
       `<td>${worksText}${cantText}</td></tr>`);
     URL.revokeObjectURL(url);
   }
