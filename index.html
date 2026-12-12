@@ -56,6 +56,10 @@
   .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
   #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
   .panel button:disabled { opacity: .35; cursor: not-allowed; }
+  .coach { display: flex; align-items: center; gap: .6rem; margin-top: .75rem; min-height: 2.2rem; }
+  .coach .bot { font-size: 2rem; }
+  .coach .bubble { border: 2px solid #4cc9f0; background: #0b0f1e; padding: .35rem .75rem; font-size: 1.3rem; animation: pop .25s steps(3, end); }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .pagenav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
   .pagenav button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1rem; cursor: pointer; }
   .pagenav button:disabled { opacity: .35; cursor: not-allowed; }
@@ -90,6 +94,7 @@
   <div class="panel" id="wzPanel">Drop a picture above to start.</div>
   <div class="bar"><div id="wzBar"></div></div>
   <p id="wzScore"></p>
+  <div class="coach" id="coach"></div>
 </div>
 
 <div class="card">
@@ -396,36 +401,36 @@ function wzEval(i, p, pic) {
   if (i === 0 || i === 5 || i === 6) {
     const ans = wzClicks[i];
     const q = [
-      "Did you take this picture, or do you have permission to use it?",
+      "Did you take it, or do you have permission to use it?",
       "", "", "", "",
-      "Are faces, words and logos in the middle, away from the edges?",
-      "Does it fit your brand and show nothing private?"
+      "Faces, words and logos clear of the edges?",
+      "Fits your brand, and nothing private showing?"
     ][i];
     if (ans === "yes") return { status: "pass", msg: "Confirmed." };
-    if (ans === "no") return { status: "fail", msg: "Stop here. Don't use it until this is fixed." };
+    if (ans === "no") return { status: "fail", msg: "You need permission first." };
     return { status: "ask", msg: q };
   }
   if (i === 1) {
     return p.none
-      ? { status: "fail", msg: `${p.site} has no ${p.spot.toLowerCase()}, so skip this spot.` }
-      : { status: "pass", msg: `${p.site} has a ${p.spot.toLowerCase()} spot.` };
+      ? { status: "fail", msg: `${p.site} has no ${p.spot.toLowerCase()}. Skip it.` }
+      : { status: "pass", msg: `${p.site} has this spot.` };
   }
   if (i === 2) {
     const r = p.square ? 1 : p.ratio;
     const right = Math.abs(pic.w / pic.h - r) / r < 0.02;
     return right
       ? { status: "pass", msg: "The shape fits." }
-      : { status: "crop", msg: `The shape is off. Crop it to ${p.shapeText}.` };
+      : { status: "crop", msg: `Crop it to ${p.shapeText}.` };
   }
   if (i === 3) {
     const j = judge(pic.w, pic.h, p);
     return j.ans === "no"
       ? { status: "fail", msg: j.why }
-      : { status: "pass", msg: "Big enough for this spot." };
+      : { status: "pass", msg: "Big enough." };
   }
-  if (!OK_TYPES.includes(pic.type)) return { status: "fail", msg: "Save it as a JPG or PNG first." };
-  if (p.maxMB && pic.size > p.maxMB * 1048576) return { status: "fail", msg: `The file is over ${p.maxMB} MB. Make it smaller.` };
-  return { status: "pass", msg: "File type and size are fine." };
+  if (!OK_TYPES.includes(pic.type)) return { status: "fail", msg: "Save as JPG or PNG." };
+  if (p.maxMB && pic.size > p.maxMB * 1048576) return { status: "fail", msg: `Over ${p.maxMB} MB. Make it smaller.` };
+  return { status: "pass", msg: "File is fine." };
 }
 
 function wzRender() {
@@ -435,6 +440,7 @@ function wzRender() {
     $("wzPanel").textContent = "Drop a picture above to start.";
     $("wzBar").style.width = "0%";
     $("wzScore").textContent = "";
+    $("coach").innerHTML = '<span class="bot">🤖</span><span class="bubble"><b>Intake Bot:</b> Drop a picture to start.</span>';
     return;
   }
   const res = [];
@@ -489,6 +495,19 @@ function wzRender() {
 
   const points = res.filter(s => s.status === "pass" || s.status === "crop").length;
   const score = Math.round(points / WZ_NAMES.length * 100);
+  // Little helper bots speak only when a step stops the picture or the whole check passes
+  const BOTS = ["Permission Bot", "Spot Bot", "Shape Bot", "Size Bot", "File Bot", "Edge Bot", "Brand Bot"];
+  let line = "", bot = "";
+  if (stop !== null && res[stop].status === "fail") {
+    bot = BOTS[stop]; line = res[stop].msg;
+  } else if (stop === null && res.some(s => s.status === "crop")) {
+    bot = "Shape Bot"; line = "Almost there. Crop it, and it's good.";
+  } else if (stop === null) {
+    bot = "Checklist Bot"; line = "All clear. This spot works.";
+  }
+  $("coach").innerHTML = line
+    ? `<span class="bot">🤖</span><span class="bubble"><b>${bot}:</b> ${line}</span>`
+    : "";
   $("wzBar").style.width = score + "%";
   $("wzScore").textContent = `Score for ${p.site} ${p.spot}: ${score}/100 (${points} of ${WZ_NAMES.length} levels passed).`;
 }
