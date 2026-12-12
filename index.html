@@ -58,6 +58,7 @@
   <a href="#picture">📸 Check a Picture</a>
   <a href="#questions">✅ Questions</a>
   <a href="#colors">🎨 Colors &amp; Fonts</a>
+  <a href="#batch">📚 Batch Check</a>
   <a href="#size">📐 Size Check</a>
   <a href="#results">🏁 Results</a>
   <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
@@ -98,6 +99,14 @@
   <div id="colors"></div>
   <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
   <p id="fontscore"></p>
+</div>
+
+<div class="card">
+  <h2 id="batch">📚 Check many pictures at once</h2>
+  <p>Upload as many pictures, headers or cover images as you like. For each one you get its size, a rough quality score, and every spot it could work for.</p>
+  <input type="file" id="batchFiles" multiple accept="image/jpeg,image/png,image/gif">
+  <p id="batchStatus"></p>
+  <table id="batchResults"></table>
 </div>
 
 <div class="card">
@@ -256,6 +265,88 @@ function checkFonts() {
   $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
 }
 
+// Escape text before it goes into the page (file names come from the user's computer).
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Rough picture quality, 0 to 100. Three parts, each scaled 0 to 1:
+// size (short side vs 1000 px), sharpness (edge detail), and contrast (light vs dark spread).
+function qualityScore(img) {
+  const S = 512;
+  const scale = Math.min(1, S / Math.max(img.naturalWidth, img.naturalHeight));
+  const cw = Math.max(3, Math.round(img.naturalWidth * scale));
+  const ch = Math.max(3, Math.round(img.naturalHeight * scale));
+  const c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, cw, ch);
+  const d = ctx.getImageData(0, 0, cw, ch).data;
+  const g = new Float32Array(cw * ch);
+  for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  let sum = 0, sum2 = 0;
+  for (const v of g) { sum += v; sum2 += v * v; }
+  const n = g.length, mean = sum / n;
+  const contrast = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+  let ls = 0, ls2 = 0, ln = 0;
+  for (let y = 1; y < ch - 1; y++) {
+    for (let x = 1; x < cw - 1; x++) {
+      const i = y * cw + x;
+      const l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - cw] - g[i + cw];
+      ls += l; ls2 += l * l; ln++;
+    }
+  }
+  const lap = ln ? ls2 / ln - (ls / ln) * (ls / ln) : 0;
+  const res = Math.min(1, Math.min(img.naturalWidth, img.naturalHeight) / 1000);
+  const sharp = Math.min(1, lap / 300);
+  const cont = Math.min(1, contrast / 50);
+  const notes = [];
+  if (res < 0.5) notes.push("small: may look fuzzy when stretched to big spots");
+  if (sharp < 0.3) notes.push("looks soft or blurry");
+  if (cont < 0.3) notes.push("flat or washed out");
+  return { score: Math.round(100 * (0.4 * res + 0.4 * sharp + 0.2 * cont)), notes };
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+    img.src = url;
+  });
+}
+
+async function batchCheck(files) {
+  const list = Array.from(files);
+  if (!list.length) return;
+  const rows = [];
+  for (let k = 0; k < list.length; k++) {
+    const f = list[k];
+    $("batchStatus").textContent = `Checking ${k + 1} of ${list.length}...`;
+    let loaded;
+    try { loaded = await loadImage(f); }
+    catch (e) {
+      rows.push(`<tr><td>${esc(f.name)}</td><td colspan="3">Could not open this file. Try a JPG or PNG.</td></tr>`);
+      continue;
+    }
+    const { img, url } = loaded;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const q = qualityScore(img);
+    const fits = PLACES
+      .map(p => ({ p, j: judge(w, h, p) }))
+      .filter(x => x.j.ans === "yes" || x.j.ans === "crop")
+      .map(x => `${x.p.site} ${x.p.spot}${x.j.ans === "crop" ? " (after cropping)" : ""}`);
+    const qualityText = `${q.score}/100${q.notes.length ? ". " + q.notes.join("; ") : ""}`;
+    rows.push(`<tr><td>${esc(f.name)}<br><small>${(f.size / 1048576).toFixed(2)} MB</small></td>` +
+      `<td>${w} x ${h} px</td><td>${qualityText}</td>` +
+      `<td>${fits.length ? fits.join("<br>") : "No spots yet. Try a bigger or differently shaped picture."}</td></tr>`);
+    URL.revokeObjectURL(url);
+  }
+  $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
+  $("batchResults").innerHTML = `<tr><th>Picture</th><th>Size</th><th>Quality</th><th>Works for</th></tr>` + rows.join("");
+}
+
 function currentDims() {
   if (state) return { w: state.w, h: state.h };
   const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
@@ -330,6 +421,7 @@ $("spot").addEventListener("change", render);
 // Fill the spot picker from the PLACES list
 $("spot").innerHTML = `<option value="all">All spots</option>` +
   PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
+$("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
 render();
 </script>
 </body>
