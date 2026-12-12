@@ -419,7 +419,7 @@ function wzEval(i, p, pic) {
     const r = p.square ? 1 : p.ratio;
     const right = Math.abs(pic.w / pic.h - r) / r < 0.02;
     return right
-      ? { status: "pass", msg: "The shape fits." }
+      ? { status: "pass", msg: "Shape fits." }
       : { status: "crop", msg: `Crop it to ${p.shapeText}.` };
   }
   if (i === 3) {
