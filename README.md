@@ -20,6 +20,38 @@ Cohesive Brand is my one place for how I look online. It holds my colors, my fon
 
 Nothing is uploaded. The check runs on my computer.
 
+## The decision flowchart
+
+Follow this path for each spot before using a picture there. The checker runs the same steps.
+
+```mermaid
+flowchart TD
+    Start(["I have a picture"]) --> Q1{"Did I take it, or do I have permission to use it?"}
+    Q1 -- No --> N1["STOP: don't use it"]
+    Q1 -- Yes --> Q2{"Does this site have a spot for this picture?"}
+
+    Q2 -- No --> N2["STOP: skip this spot"]
+    Q2 -- Yes --> Q3{"Is it the right shape? Square for profile pictures, wide for banners"}
+
+    Q3 -- No --> C1["Crop it to the right shape"]
+    Q3 -- Yes --> Q4
+    C1 --> Q4{"Is it big enough, even after cropping?"}
+
+    Q4 -- No --> N3["STOP: too small. Don't stretch it"]
+    Q4 -- Yes --> Q5{"Is it a JPG or PNG, and under 8 MB for LinkedIn?"}
+
+    Q5 -- No --> F1["Save it as a JPG or PNG, or make it smaller"]
+    F1 --> Q5
+    Q5 -- Yes --> Q6{"Are faces, words and logos in the middle, away from the edges?"}
+
+    Q6 -- No --> E1["Move it or crop it again"]
+    E1 --> Q6
+    Q6 -- Yes --> Q7{"Does it fit my brand and show nothing private?"}
+
+    Q7 -- No --> H1["HOLD: fix it before posting"]
+    Q7 -- Yes --> Yes(["YES: use it in this spot"])
+```
+
 ## What's in the folder
 
 - `index.html`: the picture checker
