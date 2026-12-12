@@ -56,6 +56,11 @@
   .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
   #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
   .panel button:disabled { opacity: .35; cursor: not-allowed; }
+  .pagenav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
+  .pagenav button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1rem; cursor: pointer; }
+  .pagenav button:disabled { opacity: .35; cursor: not-allowed; }
+  .pagenav span { font-size: 1.3rem; color: #f5d76e; }
+  [hidden] { display: none !important; }
   @media (max-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +80,11 @@
   <a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a>
 </nav>
 <p>Drop in a picture, or pick a spot and type a size, and this page tells you spot by spot whether it can go there. Nothing is uploaded anywhere. The check runs in your browser.</p>
+<nav class="pagenav" aria-label="Sections">
+  <button id="pgBack">← Previous section</button>
+  <span id="pgLabel"></span>
+  <button id="pgNext">Next section →</button>
+</nav>
 
 <div class="card" id="play">
   <h2>🎮 Level-by-level check</h2>
