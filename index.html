@@ -95,6 +95,24 @@
   <p><label><input type="checkbox" id="batchConfirm"> I've checked permission, edges and brand for these pictures.</label></p>
   <p id="batchStatus"></p>
   <div id="batchResults"></div>
+  <h3>Fit a picture to a spot</h3>
+  <p><small>For pictures with no faces. Stretching changes the proportions; crop or blurred fill keeps them.</small></p>
+  <p><input type="file" id="fitFile" accept="image/jpeg,image/png,image/gif"></p>
+  <p>
+    <label>Spot <select id="fitSpot"></select></label>
+    <label>Method <select id="fitMode">
+      <option value="crop">Crop to fit</option>
+      <option value="fill">Blurred fill (no crop)</option>
+      <option value="stretch">Stretch (distorts)</option>
+    </select></label>
+    <label>File <select id="fitFormat">
+      <option value="jpg">JPG (smaller)</option>
+      <option value="png">PNG (larger, sharp edges)</option>
+    </select></label>
+  </p>
+  <p><button id="fitGo" type="button">Make the picture</button></p>
+  <p id="fitStatus"></p>
+  <p><a id="fitOut" download hidden>Download</a></p>
 </section>
 
 <section class="card">
@@ -160,6 +178,73 @@ const MATCH_DISTANCE = 25; // how close a color must be to count as on-palette (
 // Escape text before it goes into the page (file names come from the user's computer).
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---- Fit a picture to a spot (crop, blurred fill or stretch; JPG shrinks to the spot's MB limit) ----
+function fitCanvas(img, spot, mode) {
+  const W = spot.minW, H = spot.minH;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  if (mode === "stretch") {
+    g.drawImage(img, 0, 0, W, H);
+  } else if (mode === "fill") {
+    const cover = Math.max(W / iw, H / ih);
+    g.filter = "blur(24px)";
+    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
+    g.filter = "none";
+    const fit = Math.min(W / iw, H / ih);
+    g.drawImage(img, (W - iw * fit) / 2, (H - ih * fit) / 2, iw * fit, ih * fit);
+  } else {
+    const cover = Math.max(W / iw, H / ih);
+    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
+  }
+  return c;
+}
+
+function canvasToBlob(c, type, q) {
+  return new Promise(resolve => c.toBlob(resolve, type, q));
+}
+
+async function makeFit() {
+  const file = $("fitFile").files[0];
+  const out = $("fitOut");
+  out.hidden = true;
+  if (!file) { $("fitStatus").textContent = "Choose a picture first."; return; }
+  const spot = PLACES[+$("fitSpot").value];
+  const mode = $("fitMode").value;
+  const format = $("fitFormat").value;
+  let loaded;
+  try { loaded = await loadImage(file); }
+  catch (err) { $("fitStatus").textContent = "Could not open this file. Try a JPG or PNG."; return; }
+  const { img, url } = loaded;
+  const canvas = fitCanvas(img, spot, mode);
+  const small = img.naturalWidth < spot.minW || img.naturalHeight < spot.minH;
+  URL.revokeObjectURL(url);
+
+  let blob, note = "";
+  if (format === "png") {
+    blob = await canvasToBlob(canvas, "image/png");
+  } else {
+    // Start at good quality, lower it only if the spot has a file-size limit
+    const limit = spot.maxMB ? spot.maxMB * 1048576 : Infinity;
+    for (const q of [0.92, 0.8, 0.7, 0.6]) {
+      blob = await canvasToBlob(canvas, "image/jpeg", q);
+      if (blob.size <= limit) break;
+    }
+    if (blob.size > limit) note = " Still over the size limit. Try the crop method or a smaller picture.";
+  }
+  const ext = format === "png" ? "png" : "jpg";
+  const name = `${spot.site}-${spot.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
+  out.href = URL.createObjectURL(blob);
+  out.download = name;
+  out.textContent = `Download ${name} (${spot.minW} x ${spot.minH} px, ${(blob.size / 1048576).toFixed(2)} MB)`;
+  out.hidden = false;
+  $("fitStatus").textContent = (small ? "This picture is smaller than the spot, so it will look soft. " : "") +
+    (mode === "stretch" ? "Stretched: proportions changed." : "") + note;
 }
 
 function loadImage(file) {
@@ -565,6 +650,8 @@ function init() {
 
   wzInit();
   $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
+  $("fitSpot").innerHTML = PLACES.map((p, i) => p.none ? "" : `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
+  $("fitGo").addEventListener("click", makeFit);
   $("batchConfirm").addEventListener("change", renderBatch);
   $("colorFile").addEventListener("change", async e => {
     const f = e.target.files[0];
