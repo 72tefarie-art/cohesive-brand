@@ -2,27 +2,15 @@
 
 Follow this path for each spot you want to put a picture in. `index.html` runs the same steps for you.
 
-```mermaid
-flowchart TD
-    Start(["Picture"]) --> Q1{"1. Mine or<br/>permitted?"}
-    Q1 -- No --> N1["STOP"]
-    Q1 -- Yes --> Q2{"2. Site has<br/>this spot?"}
-    Q2 -- No --> N2["Skip this spot"]
-    Q2 -- Yes --> Q3{"3. Right<br/>shape?"}
-    Q3 -- No --> C1["Crop to shape"]
-    Q3 -- Yes --> Q4
-    C1 --> Q4{"4. Big enough<br/>after cropping?"}
-    Q4 -- No --> N3["Too small<br/>Don't stretch"]
-    Q4 -- Yes --> Q5{"5. JPG or PNG?<br/>LinkedIn under 8 MB?"}
-    Q5 -- No --> F1["Convert or shrink"]
-    F1 --> Q5
-    Q5 -- Yes --> Q6{"6. Edges clear?"}
-    Q6 -- No --> E1["Move or recrop"]
-    E1 --> Q6
-    Q6 -- Yes --> Q7{"7. On brand and<br/>private-safe?"}
-    Q7 -- No --> H1["HOLD: fix first"]
-    Q7 -- Yes --> Done(["YES: use it"])
-```
+| Step | Question | If no | If yes |
+|---|---|---|---|
+| 1 | Did I take it, or do I have permission to use it? | STOP: don't use it | Go to step 2 |
+| 2 | Does this site have a spot for this picture? | Skip this spot | Go to step 3 |
+| 3 | Is it the right shape? Square for profile pictures, wide for banners | Crop it to the right shape, then go to step 4 | Go to step 4 |
+| 4 | Is it big enough, even after cropping? | STOP: too small. Don't stretch it | Go to step 5 |
+| 5 | Is it a JPG or PNG, and under 8 MB for LinkedIn? | Save it as a JPG or PNG, or make it smaller, then check again | Go to step 6 |
+| 6 | Are faces, words and logos in the middle, away from the edges? | Move or crop it again, then check again | Go to step 7 |
+| 7 | Does it fit my brand and show nothing private? | HOLD: fix it before posting | YES: use it in this spot |
 
 ## The steps in plain words
 
