@@ -77,8 +77,8 @@
 
 <section class="card">
   <h2>🎨 Colors and fonts</h2>
-  <p>Drop in a picture to score its colors against my palette. Type the fonts you use to check them against mine.</p>
-  <p><label>Picture: <input type="file" id="colorFile" accept="image/jpeg,image/png,image/gif"></label></p>
+  <p>Upload one or more pictures. Each gets its hex colors and how much of the picture each one covers, and the pictures are compared with each other and with my palette. The fonts you type apply to every picture.</p>
+  <p><label>Pictures: <input type="file" id="colorFile" multiple accept="image/jpeg,image/png,image/gif"></label></p>
   <div id="colors"></div>
   <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
   <p id="fontscore"></p>
@@ -363,7 +363,7 @@ function extractColors(img) {
       const d = dist(col, hexToRgb(p.hex));
       if (d < bd) { bd = d; best = p; }
     }
-    return { hex: toHex(col), share: bk.n / total, near: best, match: bd <= MATCH_DISTANCE };
+    return { hex: toHex(col), rgb: col, share: bk.n / total, near: best, match: bd <= MATCH_DISTANCE };
   });
 }
 
@@ -380,19 +380,75 @@ function updateCohesion() {
     : "";
 }
 
-function renderColors(img) {
-  const cols = extractColors(img);
-  const score = Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
-  colorScore = score;
-  updateCohesion();
-  const rows = cols.map(c => {
-    const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #2a3566;background:${c.hex}"></span> ${c.hex}`;
-    const note = c.match
-      ? `Matches ${c.near.name} (${c.near.hex})`
-      : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
-    return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
+let colorItems = [];
+
+async function readColors(files) {
+  colorItems = [];
+  for (const f of Array.from(files)) {
+    try {
+      const { img, url } = await loadImage(f);
+      colorItems.push({ name: f.name, cols: extractColors(img) });
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      colorItems.push({ name: f.name, error: true });
+    }
+  }
+  renderColors();
+}
+
+// On-palette score for one picture: share of its colors that match my palette.
+function paletteScore(cols) {
+  return Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
+}
+
+// How much of picture A's color share has a close match in picture B (0 to 1).
+// Colors within about 60 apart count as close; nothing beyond 120 apart does.
+function similarity(A, B) {
+  const total = A.reduce((s, a) => s + a.share, 0) || 1;
+  let sum = 0;
+  for (const a of A) {
+    let best = 0;
+    for (const b of B) best = Math.max(best, Math.max(0, 1 - dist(a.rgb, b.rgb) / 120));
+    sum += a.share * best;
+  }
+  return sum / total;
+}
+
+function renderColors() {
+  const box = $("colors");
+  if (!colorItems.length) { box.innerHTML = ""; colorScore = null; updateCohesion(); return; }
+  const ok = colorItems.filter(x => !x.error);
+  const blocks = colorItems.map(it => {
+    if (it.error) return `<div class="pic"><b>${esc(it.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
+    const score = paletteScore(it.cols);
+    const rows = it.cols.map(c => {
+      const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #2a3566;background:${c.hex}"></span> ${c.hex}`;
+      const note = c.match
+        ? `On my palette (${c.near.name})`
+        : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
+      return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
+    }).join("");
+    return `<div class="pic"><b>${esc(it.name)}</b> <small>on my palette: ${score}/100</small><table>${rows}</table></div>`;
   }).join("");
-  $("colors").innerHTML = `<p><strong>Color score: ${score}/100</strong></p><table>${rows}</table>`;
+
+  let matrix = "", pairAvg = null;
+  const onPalette = ok.reduce((s, x) => s + paletteScore(x.cols), 0) / (ok.length || 1);
+  if (ok.length >= 2) {
+    const sims = [];
+    const head = `<tr><th></th>${ok.map((x, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
+    const body = ok.map((a, i) => `<tr><td>${i + 1}. ${esc(a.name)}</td>${ok.map((b, j) => {
+      if (i === j) return `<td>–</td>`;
+      const s = Math.round(100 * (similarity(a.cols, b.cols) + similarity(b.cols, a.cols)) / 2);
+      if (j > i) sims.push(s);
+      return `<td>${s}%</td>`;
+    }).join("")}</tr>`).join("");
+    pairAvg = sims.reduce((x, y) => x + y, 0) / sims.length;
+    matrix = `<p><strong>How alike the pictures' colors are</strong></p><table>${head}${body}</table>`;
+  }
+  colorScore = pairAvg === null ? Math.round(onPalette) : Math.round(0.5 * onPalette + 0.5 * pairAvg);
+  const detail = pairAvg === null ? "" : ` (on my palette ${Math.round(onPalette)}, alike across pictures ${Math.round(pairAvg)})`;
+  box.innerHTML = blocks + matrix + `<p><strong>Color cohesion: ${colorScore}/100</strong>${detail}</p>`;
+  updateCohesion();
 }
 
 function checkFonts() {
@@ -415,19 +471,7 @@ function init() {
   $("spot").addEventListener("change", renderResults);
   $("confirm").addEventListener("change", renderResults);
 
-  $("colorFile").addEventListener("change", async e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const { img, url } = await loadImage(f);
-      renderColors(img);
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      colorScore = null;
-      $("colors").textContent = "That file could not be opened as a picture.";
-      updateCohesion();
-    }
-  });
+  $("colorFile").addEventListener("change", e => readColors(e.target.files));
   $("fonts").addEventListener("input", checkFonts);
 }
 init();
