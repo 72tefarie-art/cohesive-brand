@@ -26,7 +26,7 @@
   .pic .strip { margin-top: .2rem; color: #7CFC8A; letter-spacing: .02em; }
   .pic .strip span { color: #7CFC8A; }
   .pic .strip span.no { color: #ff5d73; }
-  .pic .strip a { color: #7CFC8A; }
+  .pic .strip button.save { background: none; border: 0; padding: 0; font: inherit; color: #7CFC8A; text-decoration: underline; cursor: pointer; }
   .pic details { margin-top: .2rem; font-size: 1rem; color: #9fb3d9; }
   .pic summary { cursor: pointer; }
   .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
@@ -220,6 +220,28 @@ async function encodeFit(canvas, spot, format) {
   return blob;
 }
 
+let fitSaves = [];
+
+// Inside the artifact viewer, hand the file over through the downloads capability.
+// Outside it (the GitHub copy), use a normal download link.
+async function saveFit(item) {
+  let dl = null;
+  try { dl = await window.claude.use("downloads"); } catch (err) { dl = null; }
+  if (dl) {
+    try { await dl.save({ filename: item.name, data: item.blob }); return "Saved."; }
+    catch (err) {
+      if (err && err.code === "declined") return "Not saved.";
+      return "Saving is not available here. Open index.html on your computer to save it.";
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(item.blob);
+  a.download = item.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return "Saved.";
+}
+
 const MODE_WORD = { crop: "crop", fill: "blur fill", stretch: "stretch" };
 
 // Every picture against every spot. ✔ = can be used (with the change in a word or two). ✘ = cannot be used.
@@ -230,6 +252,7 @@ async function makeFit() {
   if (!files.length) { $("fitStatus").textContent = "Choose one or more pictures first."; return; }
   const mode = $("fitMode").value;
   const format = $("fitFormat").value;
+  fitSaves = [];
   $("fitStatus").textContent = `Checking ${files.length} picture${files.length === 1 ? "" : "s"}...`;
 
   for (const f of files) {
@@ -255,8 +278,8 @@ async function makeFit() {
       const blob = await encodeFit(fitCanvas(img, p, useMode), p, format);
       const ext = format === "png" ? "png" : "jpg";
       const name = `${p.site}-${p.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
-      const href = URL.createObjectURL(blob);
-      cells.push(`<a href="${href}" download="${esc(name)}">✔ ${esc(label)} (${change})</a>`);
+      fitSaves.push({ name, blob });
+      cells.push(`<button type="button" class="save" data-k="${fitSaves.length - 1}">✔ ${esc(label)} (${change})</button>`);
     }
     URL.revokeObjectURL(url);
     box.insertAdjacentHTML("beforeend",
@@ -669,6 +692,12 @@ function init() {
   wzInit();
   $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
   $("fitGo").addEventListener("click", makeFit);
+  $("fitResults").addEventListener("click", async e => {
+    const b = e.target.closest("button.save");
+    if (!b) return;
+    $("fitStatus").textContent = "Saving...";
+    $("fitStatus").textContent = await saveFit(fitSaves[+b.dataset.k]);
+  });
   $("batchConfirm").addEventListener("change", renderBatch);
   $("colorFile").addEventListener("change", async e => {
     const f = e.target.files[0];
