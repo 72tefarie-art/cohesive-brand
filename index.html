@@ -82,6 +82,7 @@
   <div id="colors"></div>
   <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
   <p id="fontscore"></p>
+  <p><strong id="cohesion"></strong></p>
 </section>
 
 <script>
@@ -366,9 +367,24 @@ function extractColors(img) {
   });
 }
 
+let colorScore = null, fontScore = null;
+
+// One cohesion score: the average of the color score and the font score, using whichever parts are present.
+function updateCohesion() {
+  const parts = [];
+  if (colorScore !== null) parts.push("colors " + colorScore);
+  if (fontScore !== null) parts.push("fonts " + fontScore);
+  const values = [colorScore, fontScore].filter(v => v !== null);
+  $("cohesion").textContent = values.length
+    ? `Cohesion: ${Math.round(values.reduce((a, b) => a + b, 0) / values.length)}/100 (${parts.join(", ")})`
+    : "";
+}
+
 function renderColors(img) {
   const cols = extractColors(img);
   const score = Math.round(cols.reduce((s, c) => s + (c.match ? c.share : 0), 0) * 100);
+  colorScore = score;
+  updateCohesion();
   const rows = cols.map(c => {
     const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #2a3566;background:${c.hex}"></span> ${c.hex}`;
     const note = c.match
@@ -381,11 +397,13 @@ function renderColors(img) {
 
 function checkFonts() {
   const list = $("fonts").value.split(",").map(s => s.trim()).filter(Boolean);
-  if (!list.length) { $("fontscore").textContent = ""; return; }
+  if (!list.length) { $("fontscore").textContent = ""; fontScore = null; updateCohesion(); return; }
   const ok = list.filter(f => BRAND_FONTS.some(b => b.toLowerCase() === f.toLowerCase()));
   const bad = list.filter(f => !ok.includes(f));
   const score = Math.round(ok.length / list.length * 100);
+  fontScore = score;
   $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
+  updateCohesion();
 }
 
 // ---- Wiring ----
@@ -405,7 +423,9 @@ function init() {
       renderColors(img);
       URL.revokeObjectURL(url);
     } catch (err) {
+      colorScore = null;
       $("colors").textContent = "That file could not be opened as a picture.";
+      updateCohesion();
     }
   });
   $("fonts").addEventListener("input", checkFonts);
