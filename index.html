@@ -29,6 +29,14 @@
   .pic button.save { font-size: 1rem; padding: 0 .4rem; margin-left: .4rem; }
   .yes { color: #7CFC8A; font-weight: 700; }
   .no { color: #ff5d73; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 .6rem; }
+  .chip { display: flex; align-items: center; gap: .4rem; border: 2px solid #2a3566; background: #0b0f1e; padding: .2rem .4rem; font-size: 1.05rem; }
+  .sw { display: inline-block; width: 1.4rem; height: 1.4rem; border: 1px solid #2a3566; border-radius: 3px; }
+  .chip em { font-style: normal; font-size: .95rem; }
+  .score { font-family: 'Press Start 2P', monospace; font-size: .8rem; color: #ffd23f; margin: .3rem 0; }
+  .how { font-size: 1.1rem; color: #9fb3d9; }
+  .overall { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #ffd23f; margin-top: 1rem; }
+  hr.rule { border: 0; border-top: 2px solid #2a3566; margin: 1rem 0; }
   .panel-row { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: .5rem 0; }
   .status { min-height: 1.4rem; color: #f5d76e; }
   @media (max-width: 760px) { .toolbar { flex-wrap: wrap; } }
@@ -77,12 +85,17 @@
 
 <section class="card">
   <h2>🎨 Colors and fonts</h2>
-  <p>Upload one or more pictures. Each gets its hex colors and how much of the picture each one covers, and the pictures are compared with each other and with my palette. The fonts you type apply to every picture.</p>
-  <p><label>Pictures: <input type="file" id="colorFile" multiple accept="image/jpeg,image/png,image/gif"></label></p>
-  <div id="colors"></div>
-  <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
+  <p><b>Step 1.</b> Your palette (the colors I use):</p>
+  <div class="chips" id="paletteLegend"></div>
+  <p><b>Step 2.</b> Choose one or more pictures.</p>
+  <p><input type="file" id="colorFile" multiple accept="image/jpeg,image/png,image/gif"></p>
+  <p><b>Step 3.</b> Type the fonts you use, separated by commas (optional).</p>
+  <p><input type="text" id="fonts" placeholder="e.g. Inter, JetBrains Mono" style="width:min(100%,22rem)"></p>
   <p id="fontscore"></p>
-  <p><strong id="cohesion"></strong></p>
+  <hr class="rule">
+  <p class="how"><b>How the score works:</b> how much of each picture uses your palette, plus how alike the pictures are to each other. Fonts add their own score.</p>
+  <div id="colors"></div>
+  <p class="overall" id="cohesion"></p>
 </section>
 
 <script>
@@ -376,7 +389,7 @@ function updateCohesion() {
   if (fontScore !== null) parts.push("fonts " + fontScore);
   const values = [colorScore, fontScore].filter(v => v !== null);
   $("cohesion").textContent = values.length
-    ? `Cohesion: ${Math.round(values.reduce((a, b) => a + b, 0) / values.length)}/100 (${parts.join(", ")})`
+    ? `Overall cohesion: ${Math.round(values.reduce((a, b) => a + b, 0) / values.length)}/100 (${parts.join(", ")}). ${scoreWords(Math.round(values.reduce((a, b) => a + b, 0) / values.length))}.`
     : "";
 }
 
@@ -414,6 +427,20 @@ function similarity(A, B) {
   return sum / total;
 }
 
+// Plain words for a score, so the number has a meaning.
+function scoreWords(n) {
+  if (n >= 80) return "Very cohesive";
+  if (n >= 60) return "Mostly cohesive";
+  if (n >= 40) return "Some match your palette";
+  return "Not cohesive yet";
+}
+
+function swatchChip(c) {
+  return `<span class="chip"><span class="sw" style="background:${c.hex}"></span>` +
+    `<span>${Math.round(c.share * 100)}% ${c.hex}</span>` +
+    (c.match ? `<em class="yes">in your palette</em>` : `<em class="no">not in your palette</em>`) + `</span>`;
+}
+
 function renderColors() {
   const box = $("colors");
   if (!colorItems.length) { box.innerHTML = ""; colorScore = null; updateCohesion(); return; }
@@ -421,14 +448,11 @@ function renderColors() {
   const blocks = colorItems.map(it => {
     if (it.error) return `<div class="pic"><b>${esc(it.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
     const score = paletteScore(it.cols);
-    const rows = it.cols.map(c => {
-      const swatch = `<span style="display:inline-block;width:1.2rem;height:1.2rem;border-radius:4px;vertical-align:middle;border:1px solid #2a3566;background:${c.hex}"></span> ${c.hex}`;
-      const note = c.match
-        ? `On my palette (${c.near.name})`
-        : `Not in my palette. Closest is ${c.near.name} (${c.near.hex})`;
-      return `<tr><td>${swatch}</td><td>${Math.round(c.share * 100)}%</td><td>${note}</td></tr>`;
-    }).join("");
-    return `<div class="pic"><b>${esc(it.name)}</b> <small>on my palette: ${score}/100</small><table>${rows}</table></div>`;
+    const onCount = it.cols.filter(c => c.match).length;
+    return `<div class="pic"><b>${esc(it.name)}</b>` +
+      `<div class="score">${score}/100</div>` +
+      `<div class="chips">${it.cols.map(swatchChip).join("")}</div>` +
+      `<small>${onCount} of ${it.cols.length} main colors are in your palette.</small></div>`;
   }).join("");
 
   let matrix = "", pairAvg = null;
@@ -443,12 +467,19 @@ function renderColors() {
       return `<td>${s}%</td>`;
     }).join("")}</tr>`).join("");
     pairAvg = sims.reduce((x, y) => x + y, 0) / sims.length;
-    matrix = `<p><strong>How alike the pictures' colors are</strong></p><table>${head}${body}</table>`;
+    matrix = `<p><b>How alike the pictures are</b> (higher means more alike)</p><table>${head}${body}</table>`;
   }
   colorScore = pairAvg === null ? Math.round(onPalette) : Math.round(0.5 * onPalette + 0.5 * pairAvg);
-  const detail = pairAvg === null ? "" : ` (on my palette ${Math.round(onPalette)}, alike across pictures ${Math.round(pairAvg)})`;
-  box.innerHTML = blocks + matrix + `<p><strong>Color cohesion: ${colorScore}/100</strong>${detail}</p>`;
+  const summary = `<p class="score">Color score: ${colorScore}/100 · ${scoreWords(colorScore)}</p>`;
+  box.innerHTML = summary + blocks + matrix;
   updateCohesion();
+}
+
+// Legend: your palette, shown once at the top of the section
+function renderPaletteLegend() {
+  $("paletteLegend").innerHTML = PALETTE.map(p =>
+    `<span class="chip"><span class="sw" style="background:${p.hex}"></span><span>${esc(p.name)} ${p.hex}</span></span>`
+  ).join("");
 }
 
 function checkFonts() {
@@ -458,7 +489,7 @@ function checkFonts() {
   const bad = list.filter(f => !ok.includes(f));
   const score = Math.round(ok.length / list.length * 100);
   fontScore = score;
-  $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
+  $("fontscore").innerHTML = `Font score: <b>${score}/100</b>. Your fonts: ${esc(ok.join(", ") || "none")}. Not in your list: ${esc(bad.join(", ") || "none")}.`;
   updateCohesion();
 }
 
@@ -473,6 +504,7 @@ function init() {
 
   $("colorFile").addEventListener("change", e => readColors(e.target.files));
   $("fonts").addEventListener("input", checkFonts);
+  renderPaletteLegend();
 }
 init();
 </script>
