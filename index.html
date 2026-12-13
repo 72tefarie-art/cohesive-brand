@@ -26,6 +26,7 @@
   .pic .strip { margin-top: .2rem; color: #7CFC8A; letter-spacing: .02em; }
   .pic .strip span { color: #7CFC8A; }
   .pic .strip span.no { color: #ff5d73; }
+  .pic .strip a { color: #7CFC8A; }
   .pic details { margin-top: .2rem; font-size: 1rem; color: #9fb3d9; }
   .pic summary { cursor: pointer; }
   .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
@@ -97,9 +98,8 @@
   <div id="batchResults"></div>
   <h3>Fit a picture to a spot</h3>
   <p><small>For pictures with no faces. Stretching changes the proportions; crop or blurred fill keeps them.</small></p>
-  <p><input type="file" id="fitFile" accept="image/jpeg,image/png,image/gif"></p>
+  <p><input type="file" id="fitFile" multiple accept="image/jpeg,image/png,image/gif"></p>
   <p>
-    <label>Spot <select id="fitSpot"></select></label>
     <label>Method <select id="fitMode">
       <option value="crop">Crop to fit</option>
       <option value="fill">Blurred fill (no crop)</option>
@@ -110,9 +110,9 @@
       <option value="png">PNG (larger, sharp edges)</option>
     </select></label>
   </p>
-  <p><button id="fitGo" type="button">Make the picture</button></p>
+  <p><button id="fitGo" type="button">Check every spot</button></p>
   <p id="fitStatus"></p>
-  <p><a id="fitOut" download hidden>Download</a></p>
+  <div id="fitResults"></div>
 </section>
 
 <section class="card">
@@ -209,42 +209,60 @@ function canvasToBlob(c, type, q) {
   return new Promise(resolve => c.toBlob(resolve, type, q));
 }
 
+async function encodeFit(canvas, spot, format) {
+  if (format === "png") return canvasToBlob(canvas, "image/png");
+  const limit = spot.maxMB ? spot.maxMB * 1048576 : Infinity;
+  let blob;
+  for (const q of [0.92, 0.8, 0.7, 0.6]) {
+    blob = await canvasToBlob(canvas, "image/jpeg", q);
+    if (blob.size <= limit) break;
+  }
+  return blob;
+}
+
+const MODE_WORD = { crop: "crop", fill: "blur fill", stretch: "stretch" };
+
+// Every picture against every spot. ✔ = can be used (with the change in a word or two). ✘ = cannot be used.
 async function makeFit() {
-  const file = $("fitFile").files[0];
-  const out = $("fitOut");
-  out.hidden = true;
-  if (!file) { $("fitStatus").textContent = "Choose a picture first."; return; }
-  const spot = PLACES[+$("fitSpot").value];
+  const files = Array.from($("fitFile").files);
+  const box = $("fitResults");
+  box.innerHTML = "";
+  if (!files.length) { $("fitStatus").textContent = "Choose one or more pictures first."; return; }
   const mode = $("fitMode").value;
   const format = $("fitFormat").value;
-  let loaded;
-  try { loaded = await loadImage(file); }
-  catch (err) { $("fitStatus").textContent = "Could not open this file. Try a JPG or PNG."; return; }
-  const { img, url } = loaded;
-  const canvas = fitCanvas(img, spot, mode);
-  const small = img.naturalWidth < spot.minW || img.naturalHeight < spot.minH;
-  URL.revokeObjectURL(url);
+  $("fitStatus").textContent = `Checking ${files.length} picture${files.length === 1 ? "" : "s"}...`;
 
-  let blob, note = "";
-  if (format === "png") {
-    blob = await canvasToBlob(canvas, "image/png");
-  } else {
-    // Start at good quality, lower it only if the spot has a file-size limit
-    const limit = spot.maxMB ? spot.maxMB * 1048576 : Infinity;
-    for (const q of [0.92, 0.8, 0.7, 0.6]) {
-      blob = await canvasToBlob(canvas, "image/jpeg", q);
-      if (blob.size <= limit) break;
+  for (const f of files) {
+    let loaded;
+    try { loaded = await loadImage(f); }
+    catch (err) {
+      box.insertAdjacentHTML("beforeend", `<div class="pic"><b>${esc(f.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`);
+      continue;
     }
-    if (blob.size > limit) note = " Still over the size limit. Try the crop method or a smaller picture.";
+    const { img, url } = loaded;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const cells = [];
+    for (const p of PLACES) {
+      const label = `${p.site} ${p.spot}`;
+      if (p.none) { cells.push(`<span class="no">✘ ${esc(label)}</span>`); continue; }
+      const j = judge(w, h, p);
+      if (j.ans === "no") { cells.push(`<span class="no">✘ ${esc(label)}</span>`); continue; }
+      const useMode = j.ans === "crop" ? mode : "crop";
+      const shrinks = w > p.minW || h > p.minH;
+      const change = j.ans === "crop"
+        ? `${MODE_WORD[mode]}${shrinks ? " + shrink" : ""}`
+        : (shrinks ? "shrink" : "as is");
+      const blob = await encodeFit(fitCanvas(img, p, useMode), p, format);
+      const ext = format === "png" ? "png" : "jpg";
+      const name = `${p.site}-${p.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
+      const href = URL.createObjectURL(blob);
+      cells.push(`<a href="${href}" download="${esc(name)}">✔ ${esc(label)} (${change})</a>`);
+    }
+    URL.revokeObjectURL(url);
+    box.insertAdjacentHTML("beforeend",
+      `<div class="pic"><b>${esc(f.name)}</b> <small>${w} x ${h} px</small><div class="strip">${cells.join("<br>")}</div></div>`);
   }
-  const ext = format === "png" ? "png" : "jpg";
-  const name = `${spot.site}-${spot.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
-  out.href = URL.createObjectURL(blob);
-  out.download = name;
-  out.textContent = `Download ${name} (${spot.minW} x ${spot.minH} px, ${(blob.size / 1048576).toFixed(2)} MB)`;
-  out.hidden = false;
-  $("fitStatus").textContent = (small ? "This picture is smaller than the spot, so it will look soft. " : "") +
-    (mode === "stretch" ? "Stretched: proportions changed." : "") + note;
+  $("fitStatus").textContent = `Checked ${files.length} picture${files.length === 1 ? "" : "s"}. Click a ✔ line to save that version.`;
 }
 
 function loadImage(file) {
@@ -650,7 +668,6 @@ function init() {
 
   wzInit();
   $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
-  $("fitSpot").innerHTML = PLACES.map((p, i) => p.none ? "" : `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
   $("fitGo").addEventListener("click", makeFit);
   $("batchConfirm").addEventListener("change", renderBatch);
   $("colorFile").addEventListener("change", async e => {
