@@ -29,6 +29,13 @@
   .pic button.save { font-size: 1rem; padding: 0 .4rem; margin-left: .4rem; }
   .yes { color: #7CFC8A; font-weight: 700; }
   .no { color: #ff5d73; font-weight: 700; }
+  .palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; margin: .5rem 0; }
+  .palette-box { border: 2px solid #2a3566; background: #0b0f1e; padding: .4rem .5rem; }
+  .palette-box label { display: block; font-size: 1.1rem; margin-bottom: .3rem; }
+  .palette-box .row { display: flex; align-items: center; gap: .5rem; }
+  .palette-box input[type=color] { width: 2.6rem; height: 2.2rem; padding: 0; border: 2px solid #4cc9f0; background: none; cursor: pointer; }
+  .palette-box input[type=text] { width: 7.5rem; text-transform: uppercase; }
+  .palette-box small { display: block; color: #9fb3d9; margin-top: .2rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 .6rem; }
   .chip { display: flex; align-items: center; gap: .4rem; border: 2px solid #2a3566; background: #0b0f1e; padding: .2rem .4rem; font-size: 1.05rem; }
   .sw { display: inline-block; width: 1.4rem; height: 1.4rem; border: 1px solid #2a3566; border-radius: 3px; }
@@ -85,15 +92,24 @@
 
 <section class="card">
   <h2>🎨 Colors and fonts</h2>
-  <p><b>Step 1.</b> Your palette (the colors I use):</p>
-  <div class="chips" id="paletteLegend"></div>
-  <p><b>Step 2.</b> Choose one or more pictures.</p>
+
+  <p><b>Step 1. Choose the colors you want.</b> Each box below is one job in your design. Type a code like #1D4ED8, or click the small square to pick a color. The page starts with my usual colors. Click "Use my usual colors" to go back to them at any time.</p>
+  <div class="palette-grid" id="paletteEdit"></div>
+  <p>
+    <button type="button" id="paletteReset">Use my usual colors</button>
+  </p>
+  <p><small>Or upload a picture that already has the colors you want. The page takes its six main colors and puts them in the boxes above, in order of how much of the picture they cover.</small></p>
+  <p><label>Picture to take colors from: <input type="file" id="paletteFile" accept="image/jpeg,image/png,image/gif"></label></p>
+
+  <p><b>Step 2. Upload the pictures to check.</b> Choose one picture or several. Each one is compared with the colors in Step 1.</p>
   <p><input type="file" id="colorFile" multiple accept="image/jpeg,image/png,image/gif"></p>
-  <p><b>Step 3.</b> Type the fonts you use, separated by commas (optional).</p>
+
+  <p><b>Step 3. Type the fonts you use (optional).</b> Separate them with commas. Fonts can't be read from a picture, so type the ones you see in it.</p>
   <p><input type="text" id="fonts" placeholder="e.g. Inter, JetBrains Mono" style="width:min(100%,22rem)"></p>
   <p id="fontscore"></p>
+
   <hr class="rule">
-  <p class="how"><b>How the score works:</b> how much of each picture uses your palette, plus how alike the pictures are to each other. Fonts add their own score.</p>
+  <p class="how"><b>How the score works:</b> how much of each picture uses your Step 1 colors, plus how alike the pictures are to each other. Fonts add their own score.</p>
   <div id="colors"></div>
   <p class="overall" id="cohesion"></p>
 </section>
@@ -126,13 +142,23 @@ const PLACES = [
 const $ = id => document.getElementById(id);
 
 // Brand colors and fonts. Keep these in step with tokens/brand-tokens.json.
-const PALETTE = [
+const DEFAULT_PALETTE = [
   { name: "Background", hex: "#FFFFFF" },
   { name: "Surface", hex: "#F6F8FA" },
   { name: "Main text", hex: "#111827" },
   { name: "Muted text", hex: "#4B5563" },
   { name: "Accent blue", hex: "#1D4ED8" },
   { name: "Accent teal", hex: "#0F766E" }
+];
+// The colors the pictures are checked against. Starts as my usual palette; Step 1 changes it.
+let PALETTE = DEFAULT_PALETTE.map(p => ({ ...p }));
+const PALETTE_JOBS = [
+  "Background: the main color behind everything",
+  "Surface: boxes and cards that sit on the background",
+  "Main text: headings and body text",
+  "Muted text: captions and less important text",
+  "Accent 1: buttons and links",
+  "Accent 2: highlights and details"
 ];
 const BRAND_FONTS = ["Inter", "JetBrains Mono"];
 const MATCH_DISTANCE = 25; // how close a color must be to count as on-palette (0 to about 441)
@@ -475,11 +501,48 @@ function renderColors() {
   updateCohesion();
 }
 
-// Legend: your palette, shown once at the top of the section
-function renderPaletteLegend() {
-  $("paletteLegend").innerHTML = PALETTE.map(p =>
-    `<span class="chip"><span class="sw" style="background:${p.hex}"></span><span>${esc(p.name)} ${p.hex}</span></span>`
+// Normalize a typed color to #RRGGBB, or return null if it isn't a color code.
+function normalizeHex(text) {
+  const t = String(text).trim().replace(/^#?/, "#");
+  if (/^#[0-9a-fA-F]{6}$/.test(t)) return t.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(t)) return ("#" + t[1] + t[1] + t[2] + t[2] + t[3] + t[3]).toUpperCase();
+  return null;
+}
+
+function renderPaletteEdit() {
+  $("paletteEdit").innerHTML = PALETTE.map((p, i) =>
+    `<div class="palette-box">` +
+    `<label for="pal${i}">${esc(PALETTE_JOBS[i] || p.name)}</label>` +
+    `<div class="row"><input type="color" id="palpick${i}" data-i="${i}" value="${p.hex.toLowerCase()}" aria-label="Pick ${esc(p.name)}">` +
+    `<input type="text" id="pal${i}" data-i="${i}" value="${p.hex}" maxlength="7" aria-label="${esc(p.name)} code"></div>` +
+    `<small>Code: ${p.hex}</small></div>`
   ).join("");
+}
+
+function setPaletteColor(i, hex) {
+  PALETTE[i] = { ...PALETTE[i], hex, name: PALETTE[i].name };
+  $("pal" + i).value = hex;
+  $("palpick" + i).value = hex.toLowerCase();
+  $("pal" + i).parentElement.parentElement.querySelector("small").textContent = `Code: ${hex}`;
+}
+
+function onPaletteChanged() {
+  if (colorItems.length) renderColors();
+}
+
+// Taking the palette from a picture: its six main colors, in order of how much they cover.
+async function paletteFromPicture(file) {
+  try {
+    const { img, url } = await loadImage(file);
+    const cols = extractColors(img).slice(0, 6);
+    URL.revokeObjectURL(url);
+    if (!cols.length) return;
+    PALETTE = cols.map((c, i) => ({ name: `Color ${i + 1}`, hex: c.hex }));
+    renderPaletteEdit();
+    onPaletteChanged();
+  } catch (err) {
+    $("colors").textContent = "That picture could not be opened. Try a JPG or PNG.";
+  }
 }
 
 function checkFonts() {
@@ -504,7 +567,25 @@ function init() {
 
   $("colorFile").addEventListener("change", e => readColors(e.target.files));
   $("fonts").addEventListener("input", checkFonts);
-  renderPaletteLegend();
+  renderPaletteEdit();
+  $("paletteEdit").addEventListener("input", e => {
+    const i = +e.target.dataset.i;
+    if (e.target.id === "palpick" + i || e.target.type === "color") {
+      setPaletteColor(i, e.target.value.toUpperCase());
+      onPaletteChanged();
+    } else if (e.target.type === "text") {
+      const hex = normalizeHex(e.target.value);
+      if (hex) { setPaletteColor(i, hex); onPaletteChanged(); }
+    }
+  });
+  $("paletteReset").addEventListener("click", () => {
+    PALETTE = DEFAULT_PALETTE.map(p => ({ ...p }));
+    renderPaletteEdit();
+    onPaletteChanged();
+  });
+  $("paletteFile").addEventListener("change", e => {
+    if (e.target.files[0]) paletteFromPicture(e.target.files[0]);
+  });
 }
 init();
 </script>
