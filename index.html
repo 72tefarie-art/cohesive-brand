@@ -126,12 +126,11 @@
 
 <section class="card">
   <h2>📐 Check a size</h2>
-  <p>Type the width and height in pixels, then pick a spot or "All spots." ✔ means it can be used, with a word for any change (crop, shrink). ✘ means it can't. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
+  <p>Upload one or more pictures, then pick a spot or "All spots." ✔ means it can be used, with a word for any change (crop, shrink). ✘ means it can't. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
   <p>
     <label>Spot: <select id="spot"></select></label>
-    &nbsp; <label>Width: <input type="number" id="tw" min="1" style="width:6rem"> px</label>
-    &nbsp; <label>Height: <input type="number" id="th" min="1" style="width:6rem"> px</label>
   </p>
+  <p><input type="file" id="sizeFiles" multiple accept="image/jpeg,image/png,image/gif"></p>
   <div id="sizeResults"></div>
 </section>
 
@@ -655,23 +654,44 @@ function checkFonts() {
 }
 
 // ---- Size check (typed width and height) ----
+let sizeItems = [];
+async function readSizes(files) {
+  sizeItems = [];
+  for (const f of Array.from(files)) {
+    try {
+      const { img, url } = await loadImage(f);
+      sizeItems.push({ name: f.name, w: img.naturalWidth, h: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      sizeItems.push({ name: f.name, error: true });
+    }
+  }
+  renderSize();
+}
+
 function renderSize() {
+  const box = $("sizeResults");
+  if (!sizeItems.length) { box.innerHTML = ""; return; }
   const spot = $("spot").value;
-  const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
-  if (!(w > 0 && h > 0)) { $("sizeResults").innerHTML = ""; return; }
-  const lines = PLACES
+  const chosen = PLACES
     .map((p, i) => ({ p, i }))
-    .filter(x => spot === "all" || String(x.i) === spot)
-    .map(({ p }) => {
+    .filter(x => spot === "all" ? !x.p.none : String(x.i) === spot);
+  box.innerHTML = sizeItems.map(it => {
+    if (it.error) return `<div class="pic"><b>${esc(it.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
+    let usable = false;
+    const marks = chosen.map(({ p }) => {
       const label = `${esc(p.site)} ${esc(p.spot)}`;
-      if (p.none) return `<div class="no">✘ ${label}</div>`;
-      const j = judge(w, h, p);
-      if (j.ans === "no") return `<div class="no">✘ ${label}</div>`;
-      const shrinks = w > p.minW || h > p.minH;
+      if (p.none) return `<span class="no">✘ ${label}</span>`;
+      const j = judge(it.w, it.h, p);
+      if (j.ans === "no") return `<span class="no">✘ ${label}</span>`;
+      usable = true;
+      const shrinks = it.w > p.minW || it.h > p.minH;
       const change = [j.ans === "crop" ? "crop" : "", shrinks ? "shrink" : ""].filter(Boolean).join(", ");
-      return `<div class="yes">✔ ${label}${change ? ` (${change})` : ""}</div>`;
+      return `<span class="yes">✔ ${label}${change ? ` (${change})` : ""}</span>`;
     });
-  $("sizeResults").innerHTML = lines.join("");
+    return `<div class="pic"><b class="${usable ? "yes" : "no"}">${usable ? "✔" : "✘"} ${esc(it.name)}</b> <small>${it.w} x ${it.h} px</small>` +
+      `<div class="strip">${marks.join("<br>")}</div></div>`;
+  }).join("");
 }
 
 // ---- Section by section: one card on screen at a time ----
@@ -717,8 +737,7 @@ function init() {
     }
   });
   $("fonts").addEventListener("input", checkFonts);
-  $("tw").addEventListener("input", renderSize);
-  $("th").addEventListener("input", renderSize);
+  $("sizeFiles").addEventListener("change", e => readSizes(e.target.files));
   $("spot").addEventListener("change", renderSize);
   $("pgBack").addEventListener("click", () => showPage(pageStep - 1));
   $("pgNext").addEventListener("click", () => showPage(pageStep + 1));
