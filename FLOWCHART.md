@@ -4,30 +4,24 @@ Follow this path for each spot you want to put a picture in. `index.html` runs t
 
 ```mermaid
 flowchart TD
-    Start(["I have a picture"]) --> Q1{"Did I take it, or do I have permission to use it?"}
-    Q1 -- No --> N1["STOP: don't use it"]
-    Q1 -- Yes --> Q2{"Does this site have a spot for this picture?"}
-
-    Q2 -- No --> N2["STOP: skip this spot"]
-    Q2 -- Yes --> Q3{"Is it the right shape? Square for profile pictures, wide for banners"}
-
-    Q3 -- No --> C1["Crop it to the right shape"]
+    Start(["Picture"]) --> Q1{"1. Mine or<br/>permitted?"}
+    Q1 -- No --> N1["STOP"]
+    Q1 -- Yes --> Q2{"2. Site has<br/>this spot?"}
+    Q2 -- No --> N2["Skip this spot"]
+    Q2 -- Yes --> Q3{"3. Right<br/>shape?"}
+    Q3 -- No --> C1["Crop to shape"]
     Q3 -- Yes --> Q4
-    C1 --> Q4{"Is it big enough, even after cropping?"}
-
-    Q4 -- No --> N3["STOP: too small. Don't stretch it"]
-    Q4 -- Yes --> Q5{"Is it a JPG or PNG, and under 8 MB for LinkedIn?"}
-
-    Q5 -- No --> F1["Save it as a JPG or PNG, or make it smaller"]
+    C1 --> Q4{"4. Big enough<br/>after cropping?"}
+    Q4 -- No --> N3["Too small<br/>Don't stretch"]
+    Q4 -- Yes --> Q5{"5. JPG or PNG?<br/>LinkedIn under 8 MB?"}
+    Q5 -- No --> F1["Convert or shrink"]
     F1 --> Q5
-    Q5 -- Yes --> Q6{"Are faces, words and logos in the middle, away from the edges?"}
-
-    Q6 -- No --> E1["Move it or crop it again"]
+    Q5 -- Yes --> Q6{"6. Edges clear?"}
+    Q6 -- No --> E1["Move or recrop"]
     E1 --> Q6
-    Q6 -- Yes --> Q7{"Does it fit my brand and show nothing private?"}
-
-    Q7 -- No --> H1["HOLD: fix it before posting"]
-    Q7 -- Yes --> Yes(["YES: use it in this spot"])
+    Q6 -- Yes --> Q7{"7. On brand and<br/>private-safe?"}
+    Q7 -- No --> H1["HOLD: fix first"]
+    Q7 -- Yes --> Done(["YES: use it"])
 ```
 
 ## The steps in plain words
