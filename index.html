@@ -109,7 +109,7 @@
   <p id="fontscore"></p>
 
   <hr class="rule">
-  <p class="how"><b>How the score works:</b> how much of each picture uses your Step 1 colors, plus how alike the pictures are to each other. Fonts add their own score.</p>
+  <p class="how"><b>How the score works:</b> the match score is how much of each picture uses your Step 1 colors. The alike score shows how similar the pictures are to each other. The overall score uses the match score and the font score.</p>
   <div id="colors"></div>
   <p class="overall" id="cohesion"></p>
 </section>
@@ -495,8 +495,10 @@ function renderColors() {
     pairAvg = sims.reduce((x, y) => x + y, 0) / sims.length;
     matrix = `<p><b>How alike the pictures are</b> (higher means more alike)</p><table>${head}${body}</table>`;
   }
-  colorScore = pairAvg === null ? Math.round(onPalette) : Math.round(0.5 * onPalette + 0.5 * pairAvg);
-  const summary = `<p class="score">Color score: ${colorScore}/100 · ${scoreWords(colorScore)}</p>`;
+  // The main score is only how well the pictures match your palette. How alike they are is shown separately.
+  colorScore = Math.round(onPalette);
+  const alike = pairAvg === null ? "" : `<p class="score">Alike each other: ${Math.round(pairAvg)}/100</p>`;
+  const summary = `<p class="score">Matches your palette: ${colorScore}/100 · ${scoreWords(colorScore)}</p>${alike}`;
   box.innerHTML = summary + blocks + matrix;
   updateCohesion();
 }
