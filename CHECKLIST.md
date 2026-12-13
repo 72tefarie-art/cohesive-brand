@@ -38,6 +38,6 @@ Go through these in order, the same order as the flowchart in `FLOWCHART.md`. If
 
 ## Fastest way
 
-Use the **Check many pictures at once** section of `index.html`. It checks steps 2 to 5 from the picture itself. Then tick the one box that confirms steps 1, 6 and 7. The **Level-by-level check** section walks one picture through all seven steps.
+Upload the pictures in the **Check pictures** section of `index.html`. It checks steps 2 to 5 from each picture itself. Then tick the one box that confirms steps 1, 6 and 7. Only then can you save a fitted version.
 
 If all the boxes are ticked, use it.

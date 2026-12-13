@@ -4,115 +4,75 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cohesive Brand: Can I use this picture?</title>
-<meta name="claude:search" content="A picture checker for social media and website profile spots. Drop in pictures, or walk one through seven levels, and it says yes, yes after cropping, or no for each spot on X, LinkedIn, Substack, Slack and a personal website, with a short list of questions to confirm before publishing.">
+<meta name="claude:search" content="A picture checker for social media and website profile spots. Upload one or more pictures and it marks each spot on X, LinkedIn, Substack, Slack and a personal website as usable or not, with the change needed. It can also save a version fitted to a spot, and it checks colors and fonts against the brand.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
   body { background: radial-gradient(circle at top, #245445, #1e3f35 60%, #15302a); color: #f4efe1; font-family: 'VT323', monospace; font-size: 21px; max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
   h1 { font-family: 'Press Start 2P', monospace; font-size: 1rem; color: #ffd23f; text-shadow: 3px 3px 0 #b5179e; line-height: 1.7; }
-  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #f5d76e; line-height: 1.6; scroll-margin-top: 1rem; }
+  h2 { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: #f5d76e; line-height: 1.6; }
   section.card { background: #173a31; border: 3px solid #d4af37; box-shadow: 6px 6px 0 #000; padding: 1rem 1.25rem; margin: 1rem 0; }
-  [hidden] { display: none !important; }
   a { color: #ffd23f; }
   small { color: #9fb3d9; }
   input, select { background: #0b0f1e; color: #e6f1ff; border: 2px solid #4cc9f0; font-family: inherit; font-size: 1.1rem; padding: 2px 4px; }
   input[type=file] { border: 0; background: transparent; }
+  button { font-family: 'VT323', monospace; font-size: 1.3rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .1rem .6rem; cursor: pointer; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
   table { width: 100%; border-collapse: collapse; font-size: 1.05rem; color: #e6f1ff; }
-  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 2px solid #2a3566; vertical-align: top; }
+  th, td { text-align: left; padding: .4rem .4rem; border-bottom: 2px solid #2a3566; vertical-align: top; }
   th { color: #4cc9f0; }
-  .pic { border: 2px solid #2a3566; padding: .35rem .6rem; margin: .35rem 0; font-size: 1.1rem; line-height: 1.25; }
-  .pic small { color: #9fb3d9; }
-  .pic .uses { margin-top: .2rem; }
-  .pic .strip { margin-top: .2rem; color: #7CFC8A; letter-spacing: .02em; }
-  .pic .strip span { color: #7CFC8A; }
-  .pic .strip span.no { color: #ff5d73; }
-  .pic .strip button.save { background: none; border: 0; padding: 0; font: inherit; color: #7CFC8A; text-decoration: underline; cursor: pointer; }
-  .pic details { margin-top: .2rem; font-size: 1rem; color: #9fb3d9; }
-  .pic summary { cursor: pointer; }
-  .yes { color: #7CFC8A; font-weight: 700; } .crop { color: #ffd23f; font-weight: 700; } .no { color: #ff5d73; font-weight: 700; }
   .toolbar { display: flex; gap: .5rem; margin: .5rem 0; }
   .toolbar a { background: #0b0f1e; border: 2px solid #d4af37; padding: .3rem .6rem; text-decoration: none; font-size: 1.3rem; }
   .toolbar a:hover { background: #d4af37; color: #0b0f1e; }
-  .pagenav { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
-  .pagenav button, .panel button { font-family: 'VT323', monospace; font-size: 1.5rem; background: #d4af37; color: #0b0f1e; border: 0; padding: .3rem 1rem; margin: .4rem .4rem 0 0; cursor: pointer; }
-  .pagenav button.alt, .panel button.alt { background: #0b0f1e; color: #f5d76e; border: 2px solid #d4af37; }
-  .pagenav button:disabled, .panel button:disabled { opacity: .35; cursor: not-allowed; }
-  .pagenav span { font-size: 1.3rem; color: #f5d76e; }
-  .steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; margin: .75rem 0; font-size: 1.05rem; }
-  .steps span { border: 2px solid #2a3566; padding: .35rem .2rem; text-align: center; background: #0b0f1e; color: #9fb3d9; cursor: pointer; }
-  .steps span.done { border-color: #7CFC8A; color: #7CFC8A; }
-  .steps span.fail { border-color: #ff5d73; color: #ff5d73; }
-  .steps span.now { border-color: #ffd23f; color: #ffd23f; }
-  .panel { min-height: 130px; border: 3px solid #d4af37; padding: .9rem 1rem; background: #15302a; font-size: 1.45rem; line-height: 1.35; }
-  .bar { height: 22px; background: #0b0f1e; border: 3px solid #ffd23f; margin-top: .75rem; }
-  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #f72585, #ffd23f, #7CFC8A); transition: width .4s; }
-  #wzScore { font-size: 1.3rem; margin: .5rem 0 0; }
-  .coach { display: flex; align-items: center; gap: .6rem; margin-top: .75rem; min-height: 2.2rem; }
-  .coach .bot { font-size: 2rem; }
-  .coach .bubble { border: 2px solid #4cc9f0; background: #0b0f1e; padding: .35rem .75rem; font-size: 1.3rem; animation: pop .25s steps(3, end); }
-  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @media (max-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+  .pic { border: 2px solid #2a3566; padding: .35rem .6rem; margin: .35rem 0; font-size: 1.1rem; line-height: 1.3; }
+  .pic .lines { margin-top: .2rem; }
+  .pic button.save { font-size: 1rem; padding: 0 .4rem; margin-left: .4rem; }
+  .yes { color: #7CFC8A; font-weight: 700; }
+  .no { color: #ff5d73; font-weight: 700; }
+  .panel-row { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: .5rem 0; }
+  .status { min-height: 1.4rem; color: #f5d76e; }
+  @media (max-width: 760px) { .toolbar { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
 
 <h1>Cohesive Brand: Can I use this picture?</h1>
 <nav class="toolbar"><a href="https://github.com/72tefarie-art/cohesive-brand">💻 Repo</a></nav>
-<p id="intro">Drop in a picture to walk it through the seven levels, or drop in many at once. Nothing is uploaded. The check runs in your browser.</p>
-<nav class="pagenav" aria-label="Sections">
-  <button id="pgBack">← Previous section</button>
-  <span id="pgLabel"></span>
-  <button id="pgNext">Next section →</button>
-</nav>
-
-<section class="card">
-  <h2>🎮 Level-by-level check</h2>
-  <p>Pick a spot, drop in a picture, then click through the seven levels. Each level is one question from the flowchart.</p>
-  <p>
-    <label>Spot: <select id="wzSpot"></select></label>
-    &nbsp; <label>Picture: <input type="file" id="wzFile" accept="image/jpeg,image/png,image/gif"></label>
-  </p>
-  <div class="steps" id="wzSteps"></div>
-  <div class="panel" id="wzPanel">Drop a picture above to start.</div>
-  <div class="bar"><div id="wzBar"></div></div>
-  <p id="wzScore"></p>
-  <div class="coach" id="coach"></div>
-</section>
+<p>Nothing is uploaded. Every check runs in your browser.</p>
 
 <section class="card">
   <h2>📖 Rules and guides</h2>
   <p>
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/BRAND_GUIDE.md">Picture sizes and rules</a> ·
-    <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/FLOWCHART.md">Decision flowchart</a> ·
+    <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/FLOWCHART.md">Decision steps</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/CHECKLIST.md">Before-posting checklist</a> ·
     <a href="https://github.com/72tefarie-art/cohesive-brand/blob/main/README.md">About this repo</a>
   </p>
 </section>
 
 <section class="card">
-  <h2>📚 Check many pictures at once</h2>
-  <p>Upload as many pictures, headers or cover images as you like. For each one you get its size, its type, a rough quality score, and every spot it works for.</p>
-  <input type="file" id="batchFiles" multiple accept="image/jpeg,image/png,image/gif">
-  <p><label><input type="checkbox" id="batchConfirm"> I've checked permission, edges and brand for these pictures.</label></p>
-  <p id="batchStatus"></p>
-  <div id="batchResults"></div>
-  <h3>Fit a picture to a spot</h3>
-  <p><small>For pictures with no faces. Stretching changes the proportions; crop or blurred fill keeps them.</small></p>
-  <p><input type="file" id="fitFile" multiple accept="image/jpeg,image/png,image/gif"></p>
-  <p>
-    <label>Method <select id="fitMode">
+  <h2>📚 Check pictures</h2>
+  <p>Upload one or more pictures. ✔ means it can be used on that spot, with a word for any change (crop, shrink). ✘ means it can't. Checks cover size and shape only.</p>
+  <div class="panel-row">
+    <label>Pictures: <input type="file" id="files" multiple accept="image/jpeg,image/png,image/gif"></label>
+    <label>Spot: <select id="spot"></select></label>
+  </div>
+  <div class="panel-row">
+    <label><input type="checkbox" id="confirm"> I've checked permission, edges and brand for these pictures.</label>
+  </div>
+  <div class="panel-row">
+    <label>How to fit: <select id="mode">
       <option value="crop">Crop to fit</option>
       <option value="fill">Blurred fill (no crop)</option>
-      <option value="stretch">Stretch (distorts)</option>
+      <option value="stretch">Stretch (distorts; not for faces)</option>
     </select></label>
-    <label>File <select id="fitFormat">
+    <label>Save as: <select id="format">
       <option value="jpg">JPG (smaller)</option>
-      <option value="png">PNG (larger, sharp edges)</option>
+      <option value="png">PNG (sharper edges)</option>
     </select></label>
-  </p>
-  <p><button id="fitGo" type="button">Check every spot</button></p>
-  <p id="fitStatus"></p>
-  <div id="fitResults"></div>
+  </div>
+  <p class="status" id="status"></p>
+  <div id="results"></div>
 </section>
 
 <section class="card">
@@ -122,16 +82,6 @@
   <div id="colors"></div>
   <p><label>Fonts I use (comma separated): <input type="text" id="fonts" placeholder="e.g. Inter, Arial" style="width:20rem"></label></p>
   <p id="fontscore"></p>
-</section>
-
-<section class="card">
-  <h2>📐 Check a size</h2>
-  <p>Upload one or more pictures, then pick a spot or "All spots." ✔ means it can be used, with a word for any change (crop, shrink). ✘ means it can't. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
-  <p>
-    <label>Spot: <select id="spot"></select></label>
-  </p>
-  <p><input type="file" id="sizeFiles" multiple accept="image/jpeg,image/png,image/gif"></p>
-  <div id="sizeResults"></div>
 </section>
 
 <script>
@@ -159,7 +109,6 @@ const PLACES = [
   { site: "My website", spot: "Link preview picture", ratio: 1200 / 630, shapeText: "about 1.9 to 1 wide", minW: 1200, minH: 630 }
 ];
 
-const OK_TYPES = ["image/jpeg", "image/png", "image/gif"];
 const $ = id => document.getElementById(id);
 
 // Brand colors and fonts. Keep these in step with tokens/brand-tokens.json.
@@ -179,114 +128,6 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// ---- Fit a picture to a spot (crop, blurred fill or stretch; JPG shrinks to the spot's MB limit) ----
-function fitCanvas(img, spot, mode) {
-  const W = spot.minW, H = spot.minH;
-  const iw = img.naturalWidth, ih = img.naturalHeight;
-  const c = document.createElement("canvas");
-  c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = "high";
-  if (mode === "stretch") {
-    g.drawImage(img, 0, 0, W, H);
-  } else if (mode === "fill") {
-    const cover = Math.max(W / iw, H / ih);
-    g.filter = "blur(24px)";
-    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
-    g.filter = "none";
-    const fit = Math.min(W / iw, H / ih);
-    g.drawImage(img, (W - iw * fit) / 2, (H - ih * fit) / 2, iw * fit, ih * fit);
-  } else {
-    const cover = Math.max(W / iw, H / ih);
-    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
-  }
-  return c;
-}
-
-function canvasToBlob(c, type, q) {
-  return new Promise(resolve => c.toBlob(resolve, type, q));
-}
-
-async function encodeFit(canvas, spot, format) {
-  if (format === "png") return canvasToBlob(canvas, "image/png");
-  const limit = spot.maxMB ? spot.maxMB * 1048576 : Infinity;
-  let blob;
-  for (const q of [0.92, 0.8, 0.7, 0.6]) {
-    blob = await canvasToBlob(canvas, "image/jpeg", q);
-    if (blob.size <= limit) break;
-  }
-  return blob;
-}
-
-let fitSaves = [];
-
-// Inside the artifact viewer, hand the file over through the downloads capability.
-// Outside it (the GitHub copy), use a normal download link.
-async function saveFit(item) {
-  let dl = null;
-  try { dl = await window.claude.use("downloads"); } catch (err) { dl = null; }
-  if (dl) {
-    try { await dl.save({ filename: item.name, data: item.blob }); return "Saved."; }
-    catch (err) {
-      if (err && err.code === "declined") return "Not saved.";
-      return "Saving is not available here. Open index.html on your computer to save it.";
-    }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(item.blob);
-  a.download = item.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  return "Saved.";
-}
-
-const MODE_WORD = { crop: "crop", fill: "blur fill", stretch: "stretch" };
-
-// Every picture against every spot. ✔ = can be used (with the change in a word or two). ✘ = cannot be used.
-async function makeFit() {
-  const files = Array.from($("fitFile").files);
-  const box = $("fitResults");
-  box.innerHTML = "";
-  if (!files.length) { $("fitStatus").textContent = "Choose one or more pictures first."; return; }
-  const mode = $("fitMode").value;
-  const format = $("fitFormat").value;
-  fitSaves = [];
-  $("fitStatus").textContent = `Checking ${files.length} picture${files.length === 1 ? "" : "s"}...`;
-
-  for (const f of files) {
-    let loaded;
-    try { loaded = await loadImage(f); }
-    catch (err) {
-      box.insertAdjacentHTML("beforeend", `<div class="pic"><b>${esc(f.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`);
-      continue;
-    }
-    const { img, url } = loaded;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const cells = [];
-    for (const p of PLACES) {
-      const label = `${p.site} ${p.spot}`;
-      if (p.none) { cells.push(`<span class="no">✘ ${esc(label)}</span>`); continue; }
-      const j = judge(w, h, p);
-      if (j.ans === "no") { cells.push(`<span class="no">✘ ${esc(label)}</span>`); continue; }
-      const useMode = j.ans === "crop" ? mode : "crop";
-      const shrinks = w > p.minW || h > p.minH;
-      const change = j.ans === "crop"
-        ? `${MODE_WORD[mode]}${shrinks ? " + shrink" : ""}`
-        : (shrinks ? "shrink" : "as is");
-      const blob = await encodeFit(fitCanvas(img, p, useMode), p, format);
-      const ext = format === "png" ? "png" : "jpg";
-      const name = `${p.site}-${p.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
-      fitSaves.push({ name, blob });
-      cells.push(`<button type="button" class="save" data-k="${fitSaves.length - 1}">✔ ${esc(label)} (${change})</button>`);
-    }
-    URL.revokeObjectURL(url);
-    box.insertAdjacentHTML("beforeend",
-      `<div class="pic"><b>${esc(f.name)}</b> <small>${w} x ${h} px</small><div class="strip">${cells.join("<br>")}</div></div>`);
-  }
-  $("fitStatus").textContent = `Checked ${files.length} picture${files.length === 1 ? "" : "s"}. Click a ✔ line to save that version.`;
-}
-
 function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -297,12 +138,9 @@ function loadImage(file) {
   });
 }
 
-// Step 2 to 4 of the flowchart: does the spot exist, is the shape right, is it big enough?
-// Returns ans: "yes" | "crop" | "no", plus a plain reason and the step that stopped it.
+// Does the picture fit this spot? Returns ans: "yes" | "crop" | "no".
 function judge(w, h, p) {
-  if (p.none) {
-    return { ans: "no", text: "NO", why: "This site has no banner spot, so skip it.", step: "Step 2: Does the site have this spot? No." };
-  }
+  if (p.none) return { ans: "no" };
   const r = p.square ? 1 : p.ratio;
   const rightShape = Math.abs(w / h - r) / r < 0.02;
   let cw = w, ch = h;
@@ -310,13 +148,8 @@ function judge(w, h, p) {
     if (w / h > r) { ch = h; cw = Math.floor(h * r); }
     else { cw = w; ch = Math.floor(w / r); }
   }
-  if (cw < p.minW || ch < p.minH) {
-    return { ans: "no", text: "NO", why: `Too small. Even after cropping it is ${cw} x ${ch} px. This spot needs at least ${p.minW} x ${p.minH} px. Find a bigger one.`, step: "Step 4: Size: too small." };
-  }
-  if (!rightShape) {
-    return { ans: "crop", text: "YES, after cropping", why: `Crop it to ${p.shapeText} at ${cw} x ${ch} px.`, step: "Step 3: Shape: fixable by cropping." };
-  }
-  return { ans: "yes", text: "YES", why: `Right shape and big enough (${w} x ${h} px).`, step: "Passed every step." };
+  if (cw < p.minW || ch < p.minH) return { ans: "no" };
+  return { ans: rightShape ? "yes" : "crop" };
 }
 
 // Plain-English picture type, from its shape (width divided by height)
@@ -361,241 +194,143 @@ function qualityScore(img) {
   const sharp = Math.min(1, lap / 300);
   const cont = Math.min(1, contrast / 50);
   const notes = [];
-  if (res < 0.5) notes.push("small: may look fuzzy when stretched to big spots");
-  if (sharp < 0.3) notes.push("looks soft or blurry");
+  if (res < 0.5) notes.push("small: may look fuzzy when stretched");
+  if (sharp < 0.3) notes.push("looks soft");
   if (cont < 0.3) notes.push("flat or washed out");
   return { score: Math.round(100 * (0.4 * res + 0.4 * sharp + 0.2 * cont)), notes };
 }
 
-// ---- Level-by-level check (follows the flowchart, one level at a time) ----
-const WZ_NAMES = ["Permission", "Spot", "Shape", "Size", "File", "Edges", "Brand"];
-const WZ_QUESTIONS = [
-  "Did you take it, or do you have permission to use it?",
-  "", "", "", "",
-  "Faces, words and logos clear of the edges?",
-  "Fits your brand, and nothing private showing?"
-];
-const BOTS = ["Permission Bot", "Spot Bot", "Shape Bot", "Size Bot", "File Bot", "Edge Bot", "Brand Bot"];
-let wzPic = null;     // { w, h, size, type, name } for the dropped picture
-let wzView = 0;       // the one level on screen
-let wzLast = 0;       // furthest level the flow has reached
-const wzClicks = {};  // level index -> "yes" or "no" for the levels you answer
-
-function wzEval(i, p, pic) {
-  if (i === 0 || i === 5 || i === 6) {
-    const ans = wzClicks[i];
-    if (ans === "yes") return { status: "pass", msg: "Confirmed." };
-    if (ans === "no") return { status: "fail", msg: "You need permission first." };
-    return { status: "ask", msg: WZ_QUESTIONS[i] };
-  }
-  if (i === 1) {
-    return p.none
-      ? { status: "fail", msg: `${p.site} has no ${p.spot.toLowerCase()}. Skip it.` }
-      : { status: "pass", msg: `${p.site} has this spot.` };
-  }
-  if (i === 2) {
-    const r = p.square ? 1 : p.ratio;
-    const right = Math.abs(pic.w / pic.h - r) / r < 0.02;
-    return right
-      ? { status: "pass", msg: "Shape fits." }
-      : { status: "crop", msg: `Crop it to ${p.shapeText}.` };
-  }
-  if (i === 3) {
-    const j = judge(pic.w, pic.h, p);
-    return j.ans === "no"
-      ? { status: "fail", msg: j.why }
-      : { status: "pass", msg: "Big enough." };
-  }
-  if (!OK_TYPES.includes(pic.type)) return { status: "fail", msg: "Save as JPG or PNG." };
-  if (p.maxMB && pic.size > p.maxMB * 1048576) return { status: "fail", msg: `Over ${p.maxMB} MB. Make it smaller.` };
-  return { status: "pass", msg: "File is fine." };
-}
-
-function wzRender() {
-  const p = PLACES[+$("wzSpot").value];
-  if (!wzPic) {
-    $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => `<span data-go="${i}">${i + 1}. ${n}</span>`).join("");
-    $("wzPanel").textContent = "Drop a picture above to start.";
-    $("wzBar").style.width = "0%";
-    $("wzScore").textContent = "";
-    $("coach").innerHTML = '<span class="bot">🤖</span><span class="bubble"><b>Intake Bot:</b> Drop a picture to start.</span>';
-    return;
-  }
-
-  // Walk the levels in order until one fails or needs an answer
-  const res = [];
-  let stop = null;
-  for (let i = 0; i < WZ_NAMES.length; i++) {
-    const s = wzEval(i, p, wzPic);
-    res.push(s);
-    if (s.status === "fail" || s.status === "ask") { stop = i; break; }
-  }
-  wzLast = stop !== null ? stop : WZ_NAMES.length - 1;
-
-  $("wzSteps").innerHTML = WZ_NAMES.map((n, i) => {
-    const s = res[i];
-    const cls = !s ? "" : (s.status === "pass" || s.status === "crop") ? "done" : s.status === "fail" ? "fail" : "now";
-    return `<span class="${cls}" data-go="${i}">${i + 1}. ${n}</span>`;
-  }).join("");
-
-  const view = wzView, s = res[view];
-  const canNext = !!s && (s.status === "pass" || s.status === "crop");
-  const nav = `<p><button class="alt" data-nav="back"${view > 0 ? "" : " disabled"}>← Back</button> ` +
-    `<button class="alt" data-nav="next"${canNext && view < WZ_NAMES.length - 1 ? "" : " disabled"}>Next →</button> ` +
-    `<button class="alt" data-nav="reset">Start over</button></p>`;
-  const verdict = stop !== null ? "" :
-    (res.some(x => x.status === "crop") ? "<p><b>YES, after cropping.</b></p>" : "<p><b>YES: use it in this spot.</b></p>");
-
-  const panel = $("wzPanel");
-  if (!s) {
-    panel.innerHTML = `<p>Level ${view + 1} (${WZ_NAMES[view]}) isn't reached yet. Answer the earlier levels first.</p>` + nav;
-  } else if (s.status === "ask") {
-    panel.innerHTML = `<p>Level ${view + 1}: ${s.msg}</p>` +
-      `<button data-step="${view}" data-ans="yes">Yes</button><button class="alt" data-step="${view}" data-ans="no">No</button>` + nav;
+// ---- Fitting a picture to a spot (made only when you click save) ----
+function fitCanvas(img, spot, mode) {
+  const W = spot.minW, H = spot.minH;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  if (mode === "stretch") {
+    g.drawImage(img, 0, 0, W, H);
+  } else if (mode === "fill") {
+    const cover = Math.max(W / iw, H / ih);
+    g.filter = "blur(24px)";
+    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
+    g.filter = "none";
+    const fit = Math.min(W / iw, H / ih);
+    g.drawImage(img, (W - iw * fit) / 2, (H - ih * fit) / 2, iw * fit, ih * fit);
   } else {
-    const word = s.status === "fail" ? "stopped here" : s.status === "crop" ? "passes after cropping" : "passed";
-    panel.innerHTML = `<p><b>Level ${view + 1} (${WZ_NAMES[view]}): ${word}.</b></p><p>${s.msg}</p>` +
-      (view === WZ_NAMES.length - 1 ? verdict : "") + nav;
+    const cover = Math.max(W / iw, H / ih);
+    g.drawImage(img, (W - iw * cover) / 2, (H - ih * cover) / 2, iw * cover, ih * cover);
   }
-
-  const points = res.filter(x => x.status === "pass" || x.status === "crop").length;
-  const score = Math.round(points / WZ_NAMES.length * 100);
-  $("wzScore").textContent = `Score for ${p.site} ${p.spot}: ${score}/100 (${points} of ${WZ_NAMES.length} levels passed).`;
-
-  // Helper bots speak only when a level stops the picture or the whole check passes
-  let line = "", bot = "";
-  if (stop !== null && res[stop].status === "fail") {
-    bot = BOTS[stop]; line = res[stop].msg;
-  } else if (stop === null && res.some(x => x.status === "crop")) {
-    bot = "Shape Bot"; line = "Almost there. Crop it, and it's good.";
-  } else if (stop === null) {
-    bot = "Checklist Bot"; line = "All clear. This spot works.";
-  }
-  $("coach").innerHTML = line
-    ? `<span class="bot">🤖</span><span class="bubble"><b>${bot}:</b> ${esc(line)}</span>`
-    : "";
-  $("wzBar").style.width = score + "%";
+  return c;
 }
 
-async function wzOnFile(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  try {
-    const { img, url } = await loadImage(f);
-    wzPic = { w: img.naturalWidth, h: img.naturalHeight, size: f.size, type: f.type, name: f.name };
-    URL.revokeObjectURL(url);
-  } catch (err) {
-    wzPic = null;
-    $("wzPanel").textContent = "That file could not be opened as a picture. Try a JPG or PNG.";
-    return;
-  }
-  for (const k of Object.keys(wzClicks)) delete wzClicks[k];
-  wzView = 0;
-  wzRender();
+function canvasToBlob(c, type, q) {
+  return new Promise(resolve => c.toBlob(resolve, type, q));
 }
 
-function wzInit() {
-  $("wzFile").addEventListener("change", wzOnFile);
-  $("wzSpot").addEventListener("change", wzRender);
-  $("wzPanel").addEventListener("click", e => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.step !== undefined) {
-      const step = +b.dataset.step;
-      wzClicks[step] = b.dataset.ans;
-      wzView = b.dataset.ans === "yes" ? Math.min(WZ_NAMES.length - 1, step + 1) : step;
-    } else if (b.dataset.nav === "back") {
-      wzView = Math.max(0, wzView - 1);
-    } else if (b.dataset.nav === "next") {
-      wzView = Math.min(WZ_NAMES.length - 1, wzView + 1);
-    } else if (b.dataset.nav === "reset") {
-      wzPic = null;
-      wzView = 0;
-      wzLast = 0;
-      for (const k of Object.keys(wzClicks)) delete wzClicks[k];
-      $("wzFile").value = "";
+// JPG lowers quality only when the spot has a file-size limit.
+async function encodeFit(canvas, spot, format) {
+  if (format === "png") return canvasToBlob(canvas, "image/png");
+  const limit = spot.maxMB ? spot.maxMB * 1048576 : Infinity;
+  let blob;
+  for (const q of [0.92, 0.8, 0.7, 0.6]) {
+    blob = await canvasToBlob(canvas, "image/jpeg", q);
+    if (blob.size <= limit) break;
+  }
+  return blob;
+}
+
+// Inside the artifact viewer, hand the file over through the downloads capability.
+// Outside it (the GitHub copy), use a normal download link.
+async function saveFile(name, blob) {
+  let dl = null;
+  try { dl = await window.claude.use("downloads"); } catch (err) { dl = null; }
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); return "Saved."; }
+    catch (err) {
+      if (err && err.code === "declined") return "Not saved.";
+      return "Saving is not available here. Open index.html on your computer to save it.";
     }
-    wzRender();
-  });
-  $("wzSteps").addEventListener("click", e => {
-    const el = e.target.closest("[data-go]");
-    if (!el) return;
-    wzView = +el.dataset.go;
-    wzRender();
-  });
-  wzRender();
-}
-
-// ---- Batch check: dimensions decide the spots; one box confirms the human parts ----
-let batchData = [];
-async function batchCheck(files) {
-  const list = Array.from(files);
-  if (!list.length) return;
-  batchData = [];
-  for (let k = 0; k < list.length; k++) {
-    const f = list[k];
-    $("batchStatus").textContent = `Checking ${k + 1} of ${list.length}...`;
-    let loaded;
-    try { loaded = await loadImage(f); }
-    catch (err) { batchData.push({ name: f.name, error: true }); continue; }
-    const { img, url } = loaded;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const q = qualityScore(img);
-    const all = PLACES.map(p => ({ p, j: judge(w, h, p) }));
-    const byUse = {};
-    all.forEach(x => {
-      if (x.p.none || x.j.ans === "no") return;
-      const u = USE_OF[x.p.spot];
-      if (!u) return;
-      (byUse[u] = byUse[u] || []).push(x.p.site + (x.j.ans === "crop" ? " (after cropping)" : ""));
-    });
-    const cant = all
-      .filter(x => x.j.ans === "no")
-      .map(x => `${x.p.site} ${x.p.spot}: ${x.j.step || x.j.why}`);
-    const exact = PLACES
-      .filter(p => !p.none && p.minW === w && p.minH === h)
-      .map(p => `${p.site} ${p.spot}`);
-    const qualityText = `${q.score}/100`;
-    const qNotes = q.notes.join("; ");
-    batchData.push({ name: f.name, size: f.size, w, h, qualityText, qNotes, cant, exact, byUse });
-    URL.revokeObjectURL(url);
   }
-  $("batchStatus").textContent = `Checked ${list.length} picture${list.length === 1 ? "" : "s"}.`;
-  renderBatch();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return "Saved.";
 }
 
-const USE_OF = { "Profile picture": "Profile", "Header banner": "Header", "Banner": "Header", "Header cover": "Header", "Hero banner": "Hero", "Post picture": "Post", "Link preview picture": "Link" };
-const USES = ["Profile", "Header", "Post", "Link", "Hero"];
+// ---- Check pictures: each picture is read once, then results are drawn from its size ----
+let items = [];
 
-// One card per picture: what it works for, grouped by use. Reasons for the rest sit in a folded list.
-function renderBatch() {
-  const confirmed = $("batchConfirm").checked;
-  if (!batchData.length) return;
-  $("batchStatus").textContent = confirmed
-    ? `Checked ${batchData.length} picture${batchData.length === 1 ? "" : "s"}.`
-    : "Tick the box above to confirm the permission, edges and brand checks.";
-  $("batchResults").innerHTML = batchData.map(d => {
-    if (d.error) return `<div class="pic"><b>${esc(d.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
-    const lines = USES.filter(u => d.byUse[u] && d.byUse[u].length)
-      .map(u => `<div><b>${u}:</b> ${d.byUse[u].map(esc).join(", ")}</div>`);
-    const useBlock = lines.length ? lines.join("") : "<div>No spot fits this picture yet.</div>";
-    const exact = d.exact.length ? ` · exact size for ${d.exact.map(esc).join(", ")}` : "";
-    const small = d.cant.filter(c => c.includes("too small")).length;
-    const summary = small === d.cant.length
-      ? `Too small for ${small} spot${small === 1 ? "" : "s"}`
-      : `Why not the other ${d.cant.length} spot${d.cant.length === 1 ? "" : "s"}`;
-    const why = d.cant.length
-      ? `<details><summary>${summary}</summary>${d.cant.map(esc).join("<br>")}</details>`
-      : "";
-    const strip = USES.map(u => d.byUse[u] && d.byUse[u].length
-      ? `<span>✔ ${u}</span>`
-      : `<span class="no">✘ ${u}</span>`).join("  ");
-    const notes = d.qNotes ? ` · ${esc(d.qNotes)}` : "";
-    return `<div class="pic"><b>${esc(d.name)}</b><br>` +
-      `<small>${d.w} x ${d.h} px · ${(d.size / 1048576).toFixed(2)} MB · ${pictureType(d.w, d.h)} · quality ${d.qualityText}${notes}${exact}</small>` +
-      `<div class="uses">${useBlock}</div><div class="strip">${strip}</div>${why}</div>`;
+async function addFiles(files) {
+  items = [];
+  for (const f of Array.from(files)) {
+    try {
+      const { img, url } = await loadImage(f);
+      const q = qualityScore(img);
+      items.push({ file: f, name: f.name, size: f.size, w: img.naturalWidth, h: img.naturalHeight, q: q.score, notes: q.notes });
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      items.push({ file: f, name: f.name, error: true });
+    }
+  }
+  renderResults();
+}
+
+function chosenSpots() {
+  const spot = $("spot").value;
+  return PLACES.filter((p, i) => spot === "all" ? !p.none : String(i) === spot);
+}
+
+function renderResults() {
+  const box = $("results");
+  const confirmed = $("confirm").checked;
+  if (!items.length) { box.innerHTML = ""; $("status").textContent = ""; return; }
+  $("status").textContent = confirmed
+    ? `Checked ${items.length} picture${items.length === 1 ? "" : "s"}.`
+    : "Tick the box above to confirm permission, edges and brand. Saving stays off until you do.";
+  const spots = chosenSpots();
+  box.innerHTML = items.map((it, k) => {
+    if (it.error) return `<div class="pic"><b>${esc(it.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
+    let usable = false;
+    const lines = spots.map(p => {
+      const label = `${esc(p.site)} ${esc(p.spot)}`;
+      const j = judge(it.w, it.h, p);
+      if (j.ans === "no") return `<div class="no">✘ ${label}</div>`;
+      usable = true;
+      const shrinks = it.w > p.minW || it.h > p.minH;
+      const change = [j.ans === "crop" ? "crop" : "", shrinks ? "shrink" : ""].filter(Boolean).join(", ");
+      const btn = `<button type="button" class="save" data-k="${k}" data-p="${PLACES.indexOf(p)}" ${confirmed ? "" : "disabled"}>save</button>`;
+      return `<div class="yes">✔ ${label}${change ? ` (${change})` : ""} ${btn}</div>`;
+    }).join("");
+    const notes = it.notes.length ? ` · ${esc(it.notes.join("; "))}` : "";
+    return `<div class="pic"><b class="${usable ? "yes" : "no"}">${usable ? "✔" : "✘"} ${esc(it.name)}</b><br>` +
+      `<small>${it.w} x ${it.h} px · ${(it.size / 1048576).toFixed(2)} MB · ${pictureType(it.w, it.h)} · quality ${it.q}/100${notes}</small>` +
+      `<div class="lines">${lines}</div></div>`;
   }).join("");
 }
+
+$("results").addEventListener("click", async e => {
+  const b = e.target.closest("button.save");
+  if (!b || !$("confirm").checked) return;
+  const it = items[+b.dataset.k];
+  const p = PLACES[+b.dataset.p];
+  const mode = $("mode").value, format = $("format").value;
+  $("status").textContent = `Making ${p.site} ${p.spot} for ${it.name}...`;
+  try {
+    const { img, url } = await loadImage(it.file);
+    const canvas = fitCanvas(img, p, judge(it.w, it.h, p).ans === "crop" ? mode : "crop");
+    URL.revokeObjectURL(url);
+    const blob = await encodeFit(canvas, p, format);
+    const base = it.name.replace(/\.[^.]+$/, "");
+    const name = `${base}-${p.site}-${p.spot}`.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + (format === "png" ? "png" : "jpg");
+    $("status").textContent = await saveFile(name, blob);
+  } catch (err) {
+    $("status").textContent = "Could not make that version.";
+  }
+});
 
 // ---- Colors and fonts ----
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -653,78 +388,15 @@ function checkFonts() {
   $("fontscore").textContent = `Font score: ${score}/100. My fonts: ${ok.join(", ") || "none"}. Not my fonts: ${bad.join(", ") || "none"}.`;
 }
 
-// ---- Size check (typed width and height) ----
-let sizeItems = [];
-async function readSizes(files) {
-  sizeItems = [];
-  for (const f of Array.from(files)) {
-    try {
-      const { img, url } = await loadImage(f);
-      sizeItems.push({ name: f.name, w: img.naturalWidth, h: img.naturalHeight });
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      sizeItems.push({ name: f.name, error: true });
-    }
-  }
-  renderSize();
-}
-
-function renderSize() {
-  const box = $("sizeResults");
-  if (!sizeItems.length) { box.innerHTML = ""; return; }
-  const spot = $("spot").value;
-  const chosen = PLACES
-    .map((p, i) => ({ p, i }))
-    .filter(x => spot === "all" ? !x.p.none : String(x.i) === spot);
-  box.innerHTML = sizeItems.map(it => {
-    if (it.error) return `<div class="pic"><b>${esc(it.name)}</b><br>Could not open this file. Try a JPG or PNG.</div>`;
-    let usable = false;
-    const marks = chosen.map(({ p }) => {
-      const label = `${esc(p.site)} ${esc(p.spot)}`;
-      if (p.none) return `<span class="no">✘ ${label}</span>`;
-      const j = judge(it.w, it.h, p);
-      if (j.ans === "no") return `<span class="no">✘ ${label}</span>`;
-      usable = true;
-      const shrinks = it.w > p.minW || it.h > p.minH;
-      const change = [j.ans === "crop" ? "crop" : "", shrinks ? "shrink" : ""].filter(Boolean).join(", ");
-      return `<span class="yes">✔ ${label}${change ? ` (${change})` : ""}</span>`;
-    });
-    return `<div class="pic"><b class="${usable ? "yes" : "no"}">${usable ? "✔" : "✘"} ${esc(it.name)}</b> <small>${it.w} x ${it.h} px</small>` +
-      `<div class="strip">${marks.join("<br>")}</div></div>`;
-  }).join("");
-}
-
-// ---- Section by section: one card on screen at a time ----
-const PAGE_CARDS = Array.from(document.querySelectorAll("section.card"));
-let pageStep = 0;
-function showPage(i) {
-  pageStep = Math.max(0, Math.min(PAGE_CARDS.length - 1, i));
-  PAGE_CARDS.forEach((c, k) => { c.hidden = k !== pageStep; });
-  const title = k => PAGE_CARDS[k].querySelector("h2").textContent.trim();
-  $("pgLabel").textContent = `Section ${pageStep + 1} of ${PAGE_CARDS.length}: ${title(pageStep)}`;
-  $("pgBack").textContent = pageStep > 0 ? `← Back to: ${title(pageStep - 1)}` : "← Back";
-  $("pgNext").textContent = pageStep < PAGE_CARDS.length - 1 ? `Next: ${title(pageStep + 1)} →` : "Next →";
-  $("intro").hidden = pageStep !== 0;
-  $("pgBack").disabled = pageStep === 0;
-  $("pgNext").disabled = pageStep === PAGE_CARDS.length - 1;
-  window.scrollTo(0, 0);
-}
-
+// ---- Wiring ----
 function init() {
   const spotOptions = PLACES.map((p, i) => `<option value="${i}">${p.site}: ${p.spot}</option>`).join("");
-  $("wzSpot").innerHTML = spotOptions;
   $("spot").innerHTML = `<option value="all">All spots</option>` + spotOptions;
 
-  wzInit();
-  $("batchFiles").addEventListener("change", e => batchCheck(e.target.files));
-  $("fitGo").addEventListener("click", makeFit);
-  $("fitResults").addEventListener("click", async e => {
-    const b = e.target.closest("button.save");
-    if (!b) return;
-    $("fitStatus").textContent = "Saving...";
-    $("fitStatus").textContent = await saveFit(fitSaves[+b.dataset.k]);
-  });
-  $("batchConfirm").addEventListener("change", renderBatch);
+  $("files").addEventListener("change", e => addFiles(e.target.files));
+  $("spot").addEventListener("change", renderResults);
+  $("confirm").addEventListener("change", renderResults);
+
   $("colorFile").addEventListener("change", async e => {
     const f = e.target.files[0];
     if (!f) return;
@@ -737,14 +409,6 @@ function init() {
     }
   });
   $("fonts").addEventListener("input", checkFonts);
-  $("sizeFiles").addEventListener("change", e => readSizes(e.target.files));
-  $("spot").addEventListener("change", renderSize);
-  $("pgBack").addEventListener("click", () => showPage(pageStep - 1));
-  $("pgNext").addEventListener("click", () => showPage(pageStep + 1));
-
-  showPage(0);
-  renderBatch();
-  renderSize();
 }
 init();
 </script>

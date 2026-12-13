@@ -10,26 +10,24 @@ Cohesive Brand is my one place for how I look online. It holds my colors, my fon
 
 ## Start here
 
-Open `index.html` in a web browser (double-click it). It has five sections. Use the Back and Next buttons at the bottom of each section to move through them in order:
+Open `index.html` in a web browser (double-click it). It has three sections:
 
-1. **Level-by-level check:** pick a spot, drop in a picture, and click through the seven steps of the flowchart.
-2. **Rules and guides:** links to the sizes, the flowchart, the checklist and this README.
-3. **Check many pictures at once:** drop in as many pictures as you like. The page works out which spots each one fits from its size alone. Each picture gets a card with its size, type and quality score, the spots it works for grouped by use (Profile, Header, Post, Link, Hero), and a line of ✔ and ✘ marks for those uses. Reasons for the spots it misses are folded away. Tick one box to confirm permission, edges and brand. Below the results is a fit tool: pick a picture and a spot, then crop to fit, blur the background, or stretch it. It saves a JPG (or PNG) at the spot's minimum size, lowering quality only if the spot has a file-size limit.
-4. **Colors and fonts:** score a picture's colors against my palette, and check the fonts I use.
-5. **Check a size:** type a width and height to see which spots it fits. This checks size only.
+1. **Rules and guides:** links to the sizes, the decision steps, the checklist and this README.
+2. **Check pictures:** upload one or more pictures and pick a spot, or All spots. Each picture gets ✔ for each spot it can be used on, with a word for any change (crop, shrink), or ✘ where it can't. Tick the one box to confirm permission, edges and brand. Then click "save" on any ✔ line to get a version fitted to that spot. Crop, blurred fill and stretch are the options; stretching changes the proportions, so use it only for pictures without faces.
+3. **Colors and fonts:** score a picture's colors against my palette, and check the fonts I use.
 
-Results are one of three answers:
-- **YES:** use it in that spot.
-- **YES after cropping:** crop it as the note says, then use it.
-- **NO:** don't use it in that spot. The note says why.
+Results use three marks:
+- **✔ with no word:** use it in that spot as it is.
+- **✔ with a word (crop, shrink):** use it after that change.
+- **✘:** don't use it in that spot. Nothing is resized for a ✘.
 
 Nothing is uploaded. The check runs in the browser.
 
-The fit tool can stretch a picture, but the flowchart says not to stretch a small picture to make it bigger. For a picture that's too small, pick another picture. For a picture that's the wrong shape, crop or use blurred fill. Stretching is only for pictures where changed proportions don't matter, such as pictures without faces.
+The save step can stretch a picture, but the flowchart says not to stretch a small picture to make it bigger. For a picture that's too small, pick another picture. For a picture that's the wrong shape, crop or use blurred fill. Stretching is only for pictures where changed proportions don't matter, such as pictures without faces.
 
 ## The decision steps
 
-Follow this path for each spot before using a picture there. The level-by-level check runs these same steps.
+Follow this path for each spot before using a picture there. The checker runs these same steps.
 
 | Step | Question | If no | If yes |
 |---|---|---|---|
