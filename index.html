@@ -126,13 +126,13 @@
 
 <section class="card">
   <h2>📐 Check a size</h2>
-  <p>Pick a spot, or "All spots," and type the width and height in pixels. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
+  <p>Type the width and height in pixels, then pick a spot or "All spots." ✔ means it can be used, with a word for any change (crop, shrink). ✘ means it can't. This checks size and shape only. Permission, edges and brand are still yours to confirm.</p>
   <p>
     <label>Spot: <select id="spot"></select></label>
     &nbsp; <label>Width: <input type="number" id="tw" min="1" style="width:6rem"> px</label>
     &nbsp; <label>Height: <input type="number" id="th" min="1" style="width:6rem"> px</label>
   </p>
-  <table id="sizeResults"></table>
+  <div id="sizeResults"></div>
 </section>
 
 <script>
@@ -659,13 +659,19 @@ function renderSize() {
   const spot = $("spot").value;
   const w = parseInt($("tw").value, 10), h = parseInt($("th").value, 10);
   if (!(w > 0 && h > 0)) { $("sizeResults").innerHTML = ""; return; }
-  const rows = PLACES
-    .filter((p, i) => spot === "all" || String(i) === spot)
-    .map(p => {
+  const lines = PLACES
+    .map((p, i) => ({ p, i }))
+    .filter(x => spot === "all" || String(x.i) === spot)
+    .map(({ p }) => {
+      const label = `${esc(p.site)} ${esc(p.spot)}`;
+      if (p.none) return `<div class="no">✘ ${label}</div>`;
       const j = judge(w, h, p);
-      return `<tr><td>${p.site}</td><td>${p.spot}</td><td class="${j.ans}">${j.text}</td><td>${j.why}</td></tr>`;
+      if (j.ans === "no") return `<div class="no">✘ ${label}</div>`;
+      const shrinks = w > p.minW || h > p.minH;
+      const change = [j.ans === "crop" ? "crop" : "", shrinks ? "shrink" : ""].filter(Boolean).join(", ");
+      return `<div class="yes">✔ ${label}${change ? ` (${change})` : ""}</div>`;
     });
-  $("sizeResults").innerHTML = `<tr><th>Site</th><th>Spot</th><th>Size check</th><th>Why</th></tr>` + rows.join("");
+  $("sizeResults").innerHTML = lines.join("");
 }
 
 // ---- Section by section: one card on screen at a time ----
